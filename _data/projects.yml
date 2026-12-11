@@ -9,6 +9,30 @@
 # width. For a CLI with nothing to screenshot, the preview is a rendered
 # terminal session (plan, wasmux) using real commands from its own README.
 
+- name: bumblebee
+  url: https://github.com/Marlinski/bumblebee
+  blurb: Autopilot for cheap WiFi toy drones. Reverse-engineered protocol, an ESP32-C6 bridge, mission scripts, and camera calibration and monocular SLAM in pure Rust.
+  tags: [drone, embedded, rust]
+  status: active
+  shot: /images/projects/bumblebee.jpg
+  alt: A bumblebee mission script flying a square, in a terminal
+
+- name: Catsy
+  url: https://github.com/Marlinski/catsy
+  blurb: An always-on, voice-first AI that lives in your Android phone and runs it for you. Gemma 4 on its own Rust inference engine, so nothing leaves the device.
+  tags: [ai, android, rust]
+  status: active
+  shot: /images/projects/catsy.jpg
+  alt: Catsy on a phone — the voice orb, a conversation, and on-device model settings
+
+- name: Draunch
+  url: https://github.com/Marlinski/draunch
+  blurb: Draw to launch. A calm black-and-white Android launcher where you open apps by drawing a letter, read by a tiny on-device network that learns your handwriting.
+  tags: [android, ml, kotlin]
+  status: active
+  shot: /images/projects/draunch.jpg
+  alt: Draunch's home, a letter being drawn, the orbital wheel and search
+
 - name: guitux
   url: https://github.com/Marlinski/guitux
   blurb: Local Guitar Pro player for practising. Slow it down, loop the hard bar, see the chord shape.
