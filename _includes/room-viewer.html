@@ -1,0 +1,112 @@
+{%- comment -%}
+A 3D mesh you can orbit, inside a post.
+
+  {% include room-viewer.html model="/images/posts/x/room.ply"
+     path="/images/posts/x/room-path.json" poster="/images/posts/x/still.jpg"
+     alt="What the mesh is" %}
+
+model:  binary PLY, float32 positions, uchar vertex colours, Y up.
+path:   optional JSON list of [x, y, z] points, drawn as a line (the flight).
+poster: shown until the reader clicks. The mesh is several megabytes, so
+        nothing is fetched until someone asks for it.
+
+The colours come from the photos, lighting included, so the material is
+unlit: shading it again would darken every shadow twice.
+{%- endcomment -%}
+<figure class="room-viewer" data-model="{{ include.model }}" data-path="{{ include.path }}">
+  <button class="room-viewer-start" type="button" aria-label="Load the 3D view: {{ include.alt }}">
+    <img src="{{ include.poster }}" alt="{{ include.alt }}">
+    <span class="room-viewer-cta">▶ explore in 3D <span class="room-viewer-size">{{ include.size }}</span></span>
+  </button>
+  <figcaption>drag to turn · scroll or pinch to zoom · right-drag or two fingers to pan</figcaption>
+</figure>
+
+{%- unless room_viewer_script_done -%}
+{%- assign room_viewer_script_done = true -%}
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { PLYLoader } from "three/addons/loaders/PLYLoader.js";
+
+async function start(fig) {
+  const btn = fig.querySelector(".room-viewer-start");
+  const cta = fig.querySelector(".room-viewer-cta");
+  btn.disabled = true;
+  cta.textContent = "loading…";
+
+  let geom, path = null;
+  try {
+    const loader = new PLYLoader();
+    [geom, path] = await Promise.all([
+      new Promise((ok, ko) => loader.load(fig.dataset.model, ok,
+        (e) => { if (e.total) cta.textContent = `loading… ${Math.round(100 * e.loaded / e.total)}%`; }, ko)),
+      fig.dataset.path ? fetch(fig.dataset.path).then((r) => r.json()) : null,
+    ]);
+  } catch (e) {
+    cta.textContent = "could not load the model";
+    btn.disabled = false;
+    return;
+  }
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setClearColor(0x0d0d0d);
+  renderer.domElement.className = "room-viewer-canvas";
+  btn.replaceWith(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.add(new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+
+  if (path) {
+    const line = new THREE.BufferGeometry().setFromPoints(path.map((p) => new THREE.Vector3(...p)));
+    scene.add(new THREE.Line(line, new THREE.LineBasicMaterial({ color: 0x44ee99 })));
+  }
+
+  geom.computeBoundingBox();
+  const box = geom.boundingBox, size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  center.y = box.min.y + size.y * 0.3;
+
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.01, 100);
+  const r = Math.max(size.x, size.z);
+  camera.position.set(center.x + r * 0.1, center.y + r * 0.55, center.z + r * 0.7);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.copy(center);
+  controls.enableDamping = true;
+  controls.minDistance = r * 0.05;
+  controls.maxDistance = r * 3;
+  controls.update();
+
+  const resize = () => {
+    const w = renderer.domElement.parentElement.clientWidth, h = Math.round(w * 9 / 16);
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  };
+  new ResizeObserver(resize).observe(fig);
+  resize();
+
+  // Only draw while on screen: a damped orbit control otherwise keeps a
+  // render loop spinning for the rest of the visit.
+  let visible = true;
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(fig);
+  renderer.setAnimationLoop(() => {
+    if (!visible) return;
+    controls.update();
+    renderer.render(scene, camera);
+  });
+}
+
+for (const fig of document.querySelectorAll(".room-viewer:not([data-bound])")) {
+  fig.dataset.bound = "";
+  fig.querySelector(".room-viewer-start").addEventListener("click", () => start(fig), { once: true });
+}
+</script>
+{%- endunless -%}

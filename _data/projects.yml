@@ -11,7 +11,8 @@
 
 - name: bumblebee
   url: https://github.com/Marlinski/bumblebee
-  blurb: Autopilot for cheap WiFi toy drones. Reverse-engineered protocol, an ESP32-C6 bridge, mission scripts, and camera calibration and monocular SLAM in pure Rust.
+  post: 2026-12-13-bumblebee-toy-drones-3d-mapping.md
+  blurb: Autopilot for cheap WiFi toy drones. Reverse-engineered protocol, an ESP32 bridge, mission scripts, and camera calibration and monocular SLAM in pure Rust.
   tags: [drone, embedded, rust]
   status: active
   shot: /images/projects/bumblebee.jpg

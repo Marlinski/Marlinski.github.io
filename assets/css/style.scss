@@ -574,6 +574,52 @@ a.tag:hover {
   max-width: 300px;
 }
 
+/* 3D viewer (_includes/room-viewer.html). Until clicked it is the still
+   image with a label over it, so it costs nothing to scroll past. */
+.room-viewer { margin: 1.5rem 0; }
+
+.room-viewer-start {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: none;
+  cursor: pointer;
+}
+.post-content .room-viewer-start img { margin: 0; border: none; width: 100%; }
+
+.room-viewer-cta {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0.5rem 0.9rem;
+  background: rgba(13, 13, 13, 0.85);
+  border: 1px solid var(--live);
+  color: var(--live);
+  font-family: var(--font);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.room-viewer-size { color: var(--dim); }
+.room-viewer-start:hover .room-viewer-cta { background: rgba(13, 13, 13, 0.95); color: #fff; }
+
+.room-viewer-canvas {
+  display: block;
+  border: 1px solid var(--border);
+  touch-action: none;   /* the page must not scroll while orbiting on a phone */
+  cursor: grab;
+}
+.room-viewer-canvas:active { cursor: grabbing; }
+
+.room-viewer figcaption {
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--dim);
+  text-align: center;
+}
+
 .post-footer {
   margin-top: 2.5rem;
   padding-top: 1rem;
@@ -696,6 +742,15 @@ video.thread-media {
 .key-write { color: #e94; font-style: normal; }
 .sh-comment { color: #555; }
 .sh-cmd     { color: var(--fg); }
+
+/* Field colours for hex dumps and code in posts. There is no syntax
+   highlighter, so a post marks up what matters by hand: one colour per
+   kind of field, the same colour wherever that field is mentioned in
+   the prose. */
+.hl-dim  { color: #666; }
+.hl-a    { color: #4e9; }
+.hl-b    { color: #e94; }
+.hl-c    { color: #6bf; }
 
 pre.post-pre {
   background: #111;
