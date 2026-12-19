@@ -1,0 +1,1426 @@
+<meta charset="utf-8">
+<title>Meuble imprimantes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: atelier &#x2014; 3D viewport as the workbench, side panel as the build sheet */
+:root{
+  --bg:#e8ecee; --panel:#f7f9fa; --fg:#1a2026; --muted:#5a6670; --line:#d2d9de;
+  --accent:#1d5d8a; --accent-soft:#dbe7f0; --scene:#dde3e7;
+  --ok:#2a7a4c; --warn:#a96400; --bad:#b0352b; --info:#47627a;
+  --f-d:'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --f-b:'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --f-m:'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12171c; --panel:#1a2127; --fg:#e4e9ed; --muted:#93a0aa; --line:#2a343c;
+  --accent:#6eb0e0; --accent-soft:#1d3447; --scene:#182027;
+  --ok:#5cc28a; --warn:#e0a040; --bad:#ef7468; --info:#8fb0cc; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#12171c; --panel:#1a2127; --fg:#e4e9ed; --muted:#93a0aa; --line:#2a343c;
+  --accent:#6eb0e0; --accent-soft:#1d3447; --scene:#182027;
+  --ok:#5cc28a; --warn:#e0a040; --bad:#ef7468; --info:#8fb0cc; color-scheme:dark }
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-b);font-size:14px;line-height:1.5}
+.app{display:flex;flex-direction:column;height:100%;gap:10px;box-sizing:border-box;
+  padding-block:12px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px}
+.brand h1{font-family:var(--f-d);font-weight:800;font-size:1.35rem;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.brand .sub{color:var(--muted);font-size:.82rem}
+.stepper{display:flex;flex-wrap:wrap;gap:4px}
+.stepper button{font-family:var(--f-m);font-size:.75rem;width:28px;height:28px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
+.stepper button.done{color:var(--fg);border-color:var(--accent-soft);background:var(--accent-soft)}
+.stepper button.cur{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:500}
+button:focus-visible,input:focus-visible,.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:12px}
+.viewport{position:relative;min-height:0;border-radius:10px;overflow:hidden;background:var(--scene);border:1px solid var(--line)}
+#c{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.hud-top{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;pointer-events:none}
+.hud-top > *{pointer-events:auto}
+.chip{font-family:var(--f-b);font-size:.78rem;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--fg);cursor:pointer;backdrop-filter:blur(6px)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.sep{width:1px;background:var(--line);margin:2px 2px}
+.hud-bottom{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;pointer-events:none}
+.hud-bottom > *{pointer-events:auto}
+.nav{display:flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:5px;backdrop-filter:blur(6px);min-width:0}
+.nav button{font-family:var(--f-b);font-weight:600;font-size:.85rem;border:0;border-radius:7px;padding:7px 12px;cursor:pointer;background:var(--accent-soft);color:var(--fg)}
+.nav button.primary{background:var(--accent);color:var(--panel)}
+.nav button:disabled{opacity:.4;cursor:default}
+.nav .lbl{font-family:var(--f-d);font-weight:700;font-size:.9rem;padding:0 6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:300px}
+.explode{display:flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:.78rem;color:var(--muted);backdrop-filter:blur(6px)}
+.explode input{width:110px;accent-color:var(--accent)}
+.info{position:relative;border:1px solid var(--accent);background:var(--accent-soft);border-radius:10px;padding:12px 14px;margin-bottom:16px}
+.info h3{font-family:var(--f-d);font-size:.98rem;margin:0 0 6px;padding-right:20px}
+.info .x{position:absolute;top:8px;right:8px;border:0;background:none;color:var(--muted);font-size:1.1rem;cursor:pointer;line-height:1}
+.info dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0;font-size:.82rem}
+.info dt{color:var(--muted)} .info dd{margin:0;font-family:var(--f-m);font-variant-numeric:tabular-nums}
+.info p{margin:8px 0 0;font-size:.82rem;color:var(--muted)}
+.side{min-height:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tab{flex:1;font-family:var(--f-b);font-weight:600;font-size:.78rem;padding:11px 2px;border:0;background:none;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;display:flex;gap:5px;justify-content:center;align-items:center}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.badge{font-family:var(--f-m);font-size:.68rem;padding:0 6px;border-radius:999px;background:var(--accent-soft);color:var(--fg)}
+.badge.warn{background:color-mix(in srgb,var(--warn) 22%,transparent)}
+.badge.bad{background:color-mix(in srgb,var(--bad) 25%,transparent)}
+.pane{flex:1;overflow:auto;padding:16px 18px 22px;min-height:0}
+.eyebrow{font-family:var(--f-m);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.pane h2{font-family:var(--f-d);font-weight:800;font-size:1.2rem;margin:2px 0 10px;text-wrap:balance;line-height:1.25}
+.pane h4{font-family:var(--f-d);font-size:.85rem;margin:18px 0 6px;letter-spacing:.02em}
+.pane p{margin:0 0 10px;max-width:65ch}
+.pane ul.plain{margin:0 0 10px;padding-left:18px} .pane ul.plain li{margin:3px 0}
+.num{font-family:var(--f-m);font-variant-numeric:tabular-nums;font-size:.92em}
+.plist{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
+.plist button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);background:none;border-radius:7px;padding:7px 10px;cursor:pointer;color:var(--fg);font-family:var(--f-b);font-size:.84rem}
+.plist button:hover{border-color:var(--accent)}
+.plist .d{font-family:var(--f-m);font-size:.76rem;color:var(--muted);white-space:nowrap}
+fieldset{border:0;margin:0 0 16px;padding:0}
+legend{font-family:var(--f-d);font-weight:700;font-size:.9rem;margin-bottom:6px;padding:0}
+.field{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:2px 10px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line)}
+.field label{font-size:.84rem}
+.field .h{grid-column:1/-1;font-size:.75rem;color:var(--muted)}
+.field .in{display:flex;align-items:center;gap:4px}
+.field input{width:100%;min-width:0;font-family:var(--f-m);font-size:.85rem;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);text-align:right}
+.field .u{font-size:.72rem;color:var(--muted)}
+.est{font-family:var(--f-m);font-size:.66rem;text-transform:uppercase;letter-spacing:.05em;color:var(--warn);margin-left:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
+.btn{font-family:var(--f-b);font-weight:600;font-size:.82rem;border:1px solid var(--accent);background:var(--accent);color:var(--panel);border-radius:7px;padding:7px 12px;cursor:pointer}
+.btn.ghost{background:none;color:var(--accent)}
+.toast{font-size:.78rem;color:var(--ok);align-self:center}
+.tablewrap{overflow-x:auto;margin:0 -4px 8px}
+table{border-collapse:collapse;width:100%;font-size:.8rem}
+th,td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-family:var(--f-m);font-weight:500;font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.n,th.n{text-align:right;font-family:var(--f-m);font-variant-numeric:tabular-nums;white-space:nowrap}
+td.ref{font-family:var(--f-m);color:var(--accent);font-weight:500}
+.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.checks li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.st{font-family:var(--f-m);font-size:.66rem;text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;border-radius:5px;height:fit-content;white-space:nowrap}
+.st.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.st.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.st.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.st.info{color:var(--info);background:color-mix(in srgb,var(--info) 14%,transparent)}
+.checks b{font-weight:600;display:block}
+.checks span.t{font-size:.82rem;color:var(--muted)}
+.note{font-size:.78rem;color:var(--muted);border-left:2px solid var(--line);padding-left:10px;margin:10px 0}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:.85rem}
+.hint{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);max-width:calc(100% - 20px);background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;backdrop-filter:blur(6px)}
+.cross{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;pointer-events:none}
+.cross::before,.cross::after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+.cross::before{left:8px;top:0;width:2px;height:18px}.cross::after{top:8px;left:0;height:2px;width:18px}
+.cross.on::before,.cross.on::after{background:#ffb347}
+.fpshelp{position:absolute;top:52px;left:10px;max-width:calc(100% - 20px);background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:.76rem;line-height:1.6;pointer-events:none;backdrop-filter:blur(6px)}
+.fpshelp kbd{font-family:var(--f-m);font-size:.72rem;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--bg)}
+.viewport.fps .hud-bottom .explode{display:none}
+.tab .badge{white-space:nowrap}
+.bud td{vertical-align:middle}
+.bud input{width:58px;font-family:var(--f-m);font-size:.78rem;padding:3px 4px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--fg);text-align:right}
+.bud input.q{width:40px}
+.bud a{color:var(--accent);text-decoration:none} .bud a:hover{text-decoration:underline}
+.src{display:inline-block;font-family:var(--f-m);font-size:.62rem;text-transform:uppercase;letter-spacing:.04em;padding:0 5px;border-radius:4px;margin-left:4px;vertical-align:1px}
+.src.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.src.ref{color:var(--info);background:color-mix(in srgb,var(--info) 14%,transparent)}
+.src.est{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.bud .nt{display:block;font-size:.72rem;color:var(--muted)}
+.bud tr.off td:not(:first-child){opacity:.45}
+.bud tr.cat td{font-family:var(--f-d);font-weight:700;font-size:.82rem;padding-top:14px;border-bottom:1px solid var(--fg)}
+.bud tr.sub td{font-weight:600}
+.grand{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 14px;border:1px solid var(--accent);border-radius:8px;margin:8px 0 12px;background:var(--accent-soft)}
+.grand b{font-family:var(--f-d);font-size:1.3rem;font-variant-numeric:tabular-nums}
+.field select{width:100%;min-width:0;font-family:var(--f-b);font-size:.8rem;padding:5px 4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+.field input:disabled{opacity:.6}
+.views{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
+.vtab{font-family:var(--f-b);font-weight:600;font-size:.84rem;padding:7px 14px;border:0;border-radius:7px;background:none;color:var(--muted);cursor:pointer;display:flex;gap:6px;align-items:center}
+.vtab[aria-selected="true"]{background:var(--accent);color:var(--panel)}
+.vtab[aria-selected="true"] .badge{background:color-mix(in srgb,var(--panel) 30%,transparent);color:var(--panel)}
+.seg{display:flex;gap:0}
+.seg .chip:first-child{border-top-right-radius:0;border-bottom-right-radius:0}
+.seg .chip:last-child{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-1px}
+.page{flex:1;min-height:0;overflow:auto;display:grid;gap:12px;align-content:start;max-width:1100px;width:100%;margin:0 auto}
+.page.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:1300px}
+.page[hidden],.main[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 22px 24px;min-width:0}
+.fpshelp{position:static!important;max-width:none!important;margin-bottom:16px}
+.fpshelp h3{font-family:var(--f-d);font-size:.98rem;margin:0 0 6px}
+.fpshelp p{margin:4px 0;font-size:.84rem}
+#view-steps{max-width:980px}
+.man img{display:block;width:100%;aspect-ratio:900/560;border:1px solid var(--line);border-radius:8px;background:#fff;margin:10px 0}
+.mhead{display:flex;align-items:baseline;gap:14px}
+.mnum{font-family:var(--f-d);font-weight:800;font-size:2.8rem;line-height:1}
+.mt{font-family:var(--f-d);font-weight:700;font-size:1.05rem}
+.mtitle{font-family:var(--f-d);font-weight:800;font-size:1.8rem;letter-spacing:.04em}
+.hwbox{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.hw,.tool{display:flex;align-items:center;gap:6px;border:1.5px solid var(--fg);border-radius:8px;padding:4px 10px 4px 6px;font-size:.8rem}
+.hw svg,.tool svg{width:30px;height:30px;flex:none}
+.hw b{font-family:var(--f-d);font-size:1rem}
+.hw small{color:var(--muted);max-width:190px;line-height:1.25}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.man details{margin-top:6px} .man summary{cursor:pointer;font-weight:600;color:var(--accent)}
+body.embed{overflow:hidden} body.embed .app{position:fixed;inset:0;padding:0;gap:0;height:auto}
+body.embed header.top, body.embed .side{display:none}
+body.embed .main{display:block;height:100%}
+body.embed .viewport{position:absolute;inset:0;height:auto;min-height:0;border:0;border-radius:0}
+@media (max-width: 900px){
+  .page.two{grid-template-columns:minmax(0,1fr)}
+  html,body{height:auto}
+  .app{height:auto}
+  .main{display:flex;flex-direction:column}
+  .viewport{height:60vh;min-height:360px}
+  .side{overflow:visible} .pane{overflow:visible}
+  .nav .lbl{max-width:150px}
+  .explode input{width:80px}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <h1>Meuble imprimantes &#xB7; mur du fond</h1>
+      <div class="sub">Maquette &#xE0; l&#x2019;&#xE9;chelle, en cm.</div>
+    </div>
+    <nav class="views" role="tablist" aria-label="Sections">
+      <button class="vtab" role="tab" data-v="viz" aria-selected="true">Visualisation</button>
+      <button class="vtab" role="tab" data-v="steps" aria-selected="false">Montage</button>
+      <button class="vtab" role="tab" data-v="bom" aria-selected="false">Nomenclature <span class="badge" id="bBud"></span></button>
+      <button class="vtab" role="tab" data-v="mes" aria-selected="false">Mesures <span class="badge warn" id="bMes"></span> <span class="badge" id="bChk"></span></button>
+    </nav>
+  </header>
+  <div class="main" id="view-viz">
+    <section class="viewport" id="vp">
+      <canvas id="c" aria-label="Vue 3D du meuble"></canvas>
+      <div class="loading" id="loading">Chargement de la maquette 3D&#x2026;</div>
+      <div class="hud-top">
+        <div class="seg">
+          <button class="chip" id="tgIso" aria-pressed="false">Meuble seul</button>
+          <button class="chip" id="tgRoom" aria-pressed="true">Avec la pi&#xE8;ce</button>
+        </div>
+        <button class="chip" id="tgFps" aria-pressed="false">Marcher dans la pi&#xE8;ce</button>
+      </div>
+      <div class="cross" id="cross" hidden></div>
+      <div class="hint" id="hint" hidden></div>
+      <div class="hud-bottom">
+        <label class="explode">Vue &#xE9;clat&#xE9;e <input type="range" id="explode" min="0" max="1" step="0.01" value="0"></label>
+      </div>
+    </section>
+    <aside class="side">
+      <div class="pane">
+        <div class="fpshelp" id="fpshelp" hidden><h3>Marche dans la pi&#xE8;ce</h3><p><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou fl&#xE8;ches : marcher &#xB7; <kbd>Maj</kbd> : courir &#xB7; <kbd>C</kbd> : s&#x2019;asseoir / se lever</p><p>Souris : regarder (si elle n&#x2019;est pas captur&#xE9;e, clique-glisse). Clic sur une porte ou le caisson : ouvrir / fermer. <kbd>&#xC9;chap</kbd> : quitter.</p></div>
+        <div class="info" id="info" hidden></div>
+        <div id="pane-step"></div>
+      </div>
+    </aside>
+  </div>
+  <div class="page" id="view-steps" hidden></div>
+  <div class="page" id="view-bom" hidden>
+    <section class="card" id="pane-bud"></section>
+    <section class="card" id="pane-cut"></section>
+  </div>
+  <div class="page two" id="view-mes" hidden>
+    <section class="card" id="pane-mes"></section>
+    <section class="card" id="pane-chk"></section>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ---------- Mesures (cm) ---------- */
+const DEF = { L:275, Pr:320, Hp:250, plinthe:1.2, plintheH:7,
+  etag:50, etagH:88, etagL:320, coulL:150, porteX:8, porteW:83,
+  fenX:110, fenW:120, fenAllege:100, fenH:135,
+  radX:122, radW:62, radH:55, radBas:14, radEp:11,
+  priseX:60, priseY:25,
+  bureauW:140, bureauD:70, bureauH:73,
+  H:88, D:50, vagueG:12, vagueD:0, vagueW:65, jeuRad:5, socle:10, modB:'maison', planMat:'cp' };
+const FIELDS = [
+  ['Pi\u00E8ce', true, [
+    ['L','Mur du fond','D\u2019un mur lat\u00E9ral \u00E0 l\u2019autre, juste au-dessus des plinthes.'],
+    ['Pr','Profondeur de la pi\u00E8ce','Du mur du fond au mur d\u2019en face.'],
+    ['Hp','Hauteur sous plafond',''],
+    ['plinthe','\u00C9paisseur des plinthes',''],
+    ['plintheH','Hauteur des plinthes',''] ]],
+  ['\u00C9tag\u00E8re de gauche', true, [
+    ['etag','Avanc\u00E9e du meuble bas','Largeur que le bas de l\u2019\u00E9tag\u00E8re occupe le long du mur du fond. Le nouveau meuble d\u00E9marre l\u00E0.'],
+    ['etagH','Hauteur du meuble bas','Le dessus du meuble bas. Mettre le plan \u00E0 la m\u00EAme hauteur donne un alignement propre.'],
+    ['etagL','Longueur le long du mur gauche','En g\u00E9n\u00E9ral jusqu\u2019au mur de l\u2019entr\u00E9e.'],
+    ['coulL','Longueur de la partie \u00E0 portes coulissantes','Du mur du fond au bout des deux portes coulissantes.'] ]],
+  ['Porte d\u2019entr\u00E9e', true, [
+    ['porteX','Mur de droite \u2192 bord de la porte','C\u00F4t\u00E9 charni\u00E8res.'],
+    ['porteW','Largeur du battant',''] ]],
+  ['Fen\u00EAtre', true, [
+    ['fenX','Mur gauche \u2192 bord gauche de la fen\u00EAtre','Bord de l\u2019ouverture dans le mur, pas le rideau.'],
+    ['fenW','Largeur de la fen\u00EAtre',''],
+    ['fenAllege','Hauteur d\u2019all\u00E8ge','Du sol au bas de l\u2019ouverture. Le plan doit rester dessous pour que les battants s\u2019ouvrent.'],
+    ['fenH','Hauteur de la fen\u00EAtre',''] ]],
+  ['Radiateur et prise', true, [
+    ['radX','Mur gauche \u2192 bord gauche du radiateur',''],
+    ['radW','Largeur du radiateur',''],
+    ['radH','Hauteur du radiateur','Du bas du bo\u00EEtier au haut de la grille.'],
+    ['radBas','Sol \u2192 bas du radiateur',''],
+    ['radEp','Mur \u2192 face avant du radiateur',''],
+    ['priseX','Mur gauche \u2192 prise murale','La prise derri\u00E8re le fauteuil rouge.'],
+    ['priseY','Sol \u2192 milieu de la prise',''] ]],
+  ['Bureau', true, [
+    ['bureauW','Longueur du bureau','Le long du mur de droite, du c\u00F4t\u00E9 fen\u00EAtre au bout oppos\u00E9.'],
+    ['bureauD','Profondeur du bureau','Du mur de droite au bord o\u00F9 tu es assis.'],
+    ['bureauH','Hauteur du bureau (position assise)',''] ]],
+  ['Choix du meuble', false, [
+    ['planMat','Plan de travail','Le contreplaqu\u00E9 montre ses plis sur le chant : effet atelier.', { select:[['cp','Contreplaqu\u00E9 bouleau, 2 \u00D7 18 mm coll\u00E9s'],['chene','Ch\u00EAne massif 38 mm']] }],
+    ['modB','Caisson de droite','Modules du commerce ou fabrication maison.', { select:[['metod','IKEA METOD, 37 cm de profondeur'],['delinia','Leroy Merlin Delinia iD, 35 cm'],['maison','Fait maison (contreplaqu\u00E9)']] }],
+    ['H','Hauteur du plan fini','Du sol au dessus du plan. Impos\u00E9e par les modules quand tu en choisis.'],
+    ['D','Profondeur du plan (creux de la vague)','Devant la fen\u00EAtre et contre le bureau. Les caissons et le rail suivent cette profondeur.'],
+    ['vagueG','Vague devant la P2S','Ce que le plan avance en plus devant la P2S. 0 = bord droit.'],
+    ['vagueD','Vague devant la laser','0 conseill\u00E9 : le bureau est juste devant. Sinon le bureau recule d\u2019autant.'],
+    ['vagueW','Demi-largeur de la vague','Plus c\u2019est grand, plus la courbe est douce.'],
+    ['jeuRad','Jeu de chaque c\u00F4t\u00E9 du radiateur','Espace libre entre le radiateur et les caissons.'],
+    ['socle','Hauteur du socle','Pieds de cuisine r\u00E9glables, en g\u00E9n\u00E9ral 10 \u00E0 15 cm.'] ]],
+];
+const LABEL = {}; FIELDS.forEach(([,,fs])=>fs.forEach(([k,l])=>LABEL[k]=l));
+const store = { get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
+let touched = new Set(store.get('meuble.touched') || []);
+const CHOICE = ['H','D','vagueG','vagueD','vagueW','jeuRad','socle','modB','planMat'];
+let PU = { ...DEF }; { const sp = store.get('meuble.P') || {}; if (store.get('meuble.v') !== 8) { delete sp.modB; store.set('meuble.v', 8); } for (const k in DEF) if (k in sp && (touched.has(k) || CHOICE.includes(k))) PU[k] = sp[k]; }
+// modules du commerce : hauteur caisson, profondeur, pieds, largeurs disponibles
+const MODS = {
+  metod:   { name:'IKEA METOD', h:80, d:37, leg:8, widths:[80,60,40,20] },
+  delinia: { name:'Leroy Merlin Delinia iD', h:76.8, d:35, leg:11, widths:[80,60,40] } };
+function effective(u){ const e = { ...u }; const m = MODS[u.modB]; if (m) e.H = Math.round((m.leg + m.h + (u.planMat === 'chene' ? 3.8 : 3.6))*10)/10; return e; }
+let P = effective(PU);
+const fmt = v => (Math.round(v*10)/10).toString().replace('.', ',');
+const mm = v => Math.round(v*10);
+
+function derive(P){
+  const d = { EP:1.8, EPd:0.8, EPp: P.planMat === 'chene' ? 3.8 : 3.6, cp: P.planMat !== 'chene', fente:8, porte:4, ovr:.5 };  // porte = zone du rail coulissant devant les caissons
+  d.x0 = P.etag + 0.2; d.x1 = P.L - 0.2;
+  d.xa1 = P.radX - P.jeuRad; d.xb0 = P.radX + P.radW + P.jeuRad;
+  d.WA = d.xa1 - d.x0; d.WB = d.x1 - d.xb0;
+  d.hasA = d.WA >= 20; d.hasB = d.WB >= 20;
+  d.zc0 = 0.5; d.Dc = P.D - d.zc0 - d.porte - d.ovr; d.dd = d.Dc - d.EPd;
+  d.Hc = P.H - d.EPp - P.socle;
+  d.slot0 = Math.max(d.x0, P.radX - 2); d.slot1 = Math.min(d.x1, P.radX + P.radW + 2);
+  d.clear = (P.H - d.EPp) - (P.radBas + P.radH);
+  d.zC = P.D - d.porte - d.ovr;           // face avant des caissons, joue, ceinture
+  // vague : bosses en cosinus centr\u00E9es sur les imprimantes
+  d.p2s = { w:39, h:48, d:41 }; d.laser = { w:41, h:32, d:40 };
+  d.laserX = d.x1 - 1 - d.laser.w/2; d.p2sX0 = d.hasA ? (d.x0 + d.xa1)/2 : d.x0 + 25;
+  const bump = (x, c, A) => { const u = (x - c) / Math.max(10, P.vagueW); return Math.abs(u) >= 1 ? 0 : A * (1 + Math.cos(Math.PI*u)) / 2; };
+  d.bump = x => Math.max(bump(x, d.p2sX0, P.vagueG), d.hasB ? bump(x, d.laserX, P.vagueD) : 0);
+  d.front = x => P.D + d.bump(x);
+  let mx = 0; for (let x = d.x0; x <= d.x1; x += 1) mx = Math.max(mx, d.bump(x)); d.Dmax = P.D + mx;
+  let bd = 0; for (let x = P.L - P.bureauD; x <= d.x1; x += 1) bd = Math.max(bd, d.bump(x));
+  d.deskZ = P.D + bd + 1;                 // bureau coll\u00E9 au meuble (recule si la vague passe devant lui)
+  d.minFront = (c, w) => Math.min(d.front(c - w/2), d.front(c + w/2));
+  d.doorShift = d.xb0 - d.xa1 - 6;        // course des portes coulissantes (garage devant le radiateur)
+  d.planL = d.x1 - d.x0;
+  d.bandL = d.xb0 - d.xa1;
+  d.p2s = { w:39, h:48, d:41 }; d.laser = { w:41, h:32, d:40 };
+  d.p2sX = d.hasA ? (d.x0 + d.xa1)/2 : d.x0 + 25;
+  d.laserX = d.x1 - 1 - d.laser.w/2;
+  d.outletIn = (P.priseY < P.H - d.EPp) ? (d.hasA && P.priseX > d.x0 && P.priseX < d.xa1 ? 'A' : (d.hasB && P.priseX > d.xb0 && P.priseX < d.x1 ? 'B' : null)) : null;
+  d.shelfGap = (d.Hc - 3*d.EP)/2;
+  d.modB = null; d.modFail = false;
+  const mdef = MODS[P.modB];
+  if (mdef && d.hasB) { let rem = d.x1 - d.xb0 - d.EP - .4; const list = [];
+    for (const w of mdef.widths) while (rem >= w) { list.push(w); rem -= w + .2; }
+    if (list.length) d.modB = { ...mdef, key:P.modB, list, gap:rem, z1:d.zC, z0:d.zC - mdef.d, n:list.length }; else d.modFail = true; }
+  const top = P.H - d.EPp;
+  d.mob = { x0:d.x0 + 5, x1:d.xa1 - d.EP - .5, z0:6, z1:P.D - d.porte - d.ovr - .3, y0:7, h:top - 8 - 1 - 7 };
+  d.mob.w = d.mob.x1 - d.mob.x0; d.mob.d = d.mob.z1 - d.mob.z0; d.mobGap = (d.mob.h - 3*d.EP)/2;
+  return d;
+}
+
+/* ---------- \u00C9tapes ---------- */
+const stepT = i => typeof STEPS[i].t === 'function' ? STEPS[i].t(P, D) : STEPS[i].t;
+const STEPS = [
+  { t:'Ta pi\u00E8ce aujourd\u2019hui', b:(P,d)=>`
+    <p>Maquette du bureau \u00E0 l\u2019\u00E9chelle avec des mesures <b>estim\u00E9es \u00E0 partir des photos</b>. Tant qu\u2019elles ne sont pas prises au m\u00E8tre, les cotes de d\u00E9coupe sont indicatives.</p>
+    <p>Ouvre l\u2019onglet <b>Mesures</b> et remplace chaque valeur marqu\u00E9e <span class="est" style="margin:0">estim\u00E9</span>. Le mod\u00E8le, la liste de d\u00E9bit et les v\u00E9rifications se recalculent tout de suite.</p>
+    <h4>Le principe</h4>
+    <ul class="plain">
+      <li><b>\u00C0 gauche</b>, un plan fixe pos\u00E9 sur un tasseau mural, un pied et une joue. Dessous, un <b>caisson \u00E0 roulettes</b> : on le tire pour atteindre l\u2019angle de la biblioth\u00E8que. Clique-glisse la porte gauche puis le caisson pour le voir.</li>
+      <li>Au milieu, le radiateur reste <b>d\u00E9gag\u00E9</b> : pas de fond, pas de porte, une grille dans le plan pour que l\u2019air chaud monte.</li>
+      <li><b>\u00C0 droite</b>, ${d.modB ? `${d.modB.n > 1 ? 'des modules' : 'un module'} ${d.modB.name}` : 'un caisson en contreplaqu\u00E9 sur pieds'}, sous l\u2019imprimante laser.</li>
+      <li>Un plan en ${d.cp ? 'contreplaqu\u00E9 bouleau (deux couches de 18 mm coll\u00E9es, plis visibles sur le chant)' : 'ch\u00EAne'} de <span class="num">${fmt(d.planL)} cm</span> d\u2019un seul tenant relie le tout. Son bord avant fait une <b>vague</b> : ${fmt(P.D)} cm devant la fen\u00EAtre pour s\u2019en approcher avec la chaise, jusqu\u2019\u00E0 ${fmt(d.Dmax)} cm devant la P2S.</li>
+      <li><b>Fa\u00E7ade</b> : deux portes coulissantes suspendues au m\u00EAme rail, sous le plan. Aucun rail au sol, seulement deux petits plots de guidage. Pour ouvrir, chaque porte se gare devant le radiateur.</li>
+    </ul>
+    <p class="note">Le bureau gris vient se coller au meuble, r\u00E9gl\u00E9 \u00E0 <span class="num">${fmt(P.H)} cm</span> comme le plan : une seule surface en L. Il glisse donc de <span class="num">${fmt(d.deskZ)} cm</span> vers l\u2019entr\u00E9e. Ses pieds ne g\u00EAnent plus rien puisque les portes coulissent au lieu de s\u2019ouvrir.</p>` },
+  { t:'Lib\u00E9rer le mur et tracer', b:(P,d)=>`
+    <p>Sors le fauteuil et fais glisser le bureau de <span class="num">${fmt(d.deskZ)} cm</span> le long du mur de droite, vers l\u2019entr\u00E9e.</p>
+    <p>Au niveau laser ou \u00E0 bulle, trace une ligne \u00E0 <span class="num">${fmt(P.H - d.EPp)} cm</span> du sol : c\u2019est le dessous du plan (ligne rouge).</p>
+    <p>Marque les bords du radiateur plus <span class="num">${fmt(P.jeuRad)} cm</span> de jeu : la joue de gauche s\u2019arr\u00EAte \u00E0 <span class="num">${fmt(d.xa1)} cm</span> du mur gauche, le caisson B commence \u00E0 <span class="num">${fmt(d.xb0)} cm</span>.</p>
+    <p>Rep\u00E8re la nature du mur (placo, brique, b\u00E9ton) : elle d\u00E9cide des chevilles.</p>` },
+  { t:'Structure fixe de gauche', b:(P,d)=>`
+    <p>Ici pas de caisson fixe : le plan repose sur une structure l\u00E9g\u00E8re, pour laisser la place au caisson roulant et garder l\u2019angle de la biblioth\u00E8que accessible.</p>
+    <ul class="plain">
+      <li><b>Tasseau mural</b> : viss\u00E9 au mur tous les 30 cm environ, le dessus sur la ligne trac\u00E9e.</li>
+      <li><b>Joue fixe</b> c\u00F4t\u00E9 radiateur : pos\u00E9e au sol, entaill\u00E9e en bas \u00E0 l\u2019arri\u00E8re pour passer la plinthe murale, tenue au mur par 2 \u00E9querres.</li>
+      <li><b>Pied avant</b> en tasseau 45\u00D745 contre la biblioth\u00E8que, sans toucher ses portes coulissantes.</li>
+      <li><b>Ceinture avant</b> viss\u00E9e entre le pied et la joue : elle rigidifie le cadre.</li>
+    </ul>
+    <p>V\u00E9rifie au niveau que le tasseau, la joue et le pied arrivent tous \u00E0 la ligne.</p>` },
+  { t:(P,d)=> d.modB ? `Caisson B : ${d.modB.n > 1 ? 'modules' : 'module'} ${d.modB.name}` : 'Caisson B : fond, c\u00F4t\u00E9s, pieds', b:(P,d)=> d.modB ? `
+    <p>Monte ${d.modB.n > 1 ? 'les modules' : 'le module'} <b>${d.modB.name}</b> selon la notice : ${d.modB.list.map(w => `<span class="num">${w} \u00D7 ${d.modB.d} \u00D7 ${fmt(d.modB.h)} cm</span>`).join(' + ')}. N\u2019ach\u00E8te ni porte ni charni\u00E8res : la fa\u00E7ade, ce sont nos portes coulissantes.</p>
+    <p>${d.modB.key === 'metod' ? 'Visse 4 pieds METOD de 8 cm par module. Sur les METOD de 37 cm de profondeur, les trous des pieds ne sont pas perc\u00E9s : marque-les \u00E0 5 cm des angles et perce un avant-trou.' : 'Visse 4 pieds Hettich r\u00E9glables par module, \u00E0 5 cm des angles, r\u00E9gl\u00E9s vers 11 cm.'}</p>
+    <p>Le haut des modules arrive \u00E0 <span class="num">${fmt(d.modB.leg + d.modB.h)} cm</span> : c\u2019est ce qui fixe la hauteur du plan \u00E0 <span class="num">${fmt(P.H)} cm</span>.</p>` : `
+    <p>Le caisson de droite fait <span class="num">${fmt(d.WB)} cm</span> de large et portera l\u2019imprimante laser.</p>
+    <p>Assemble-le \u00E0 plat, couch\u00E9 sur le dos. Les c\u00F4t\u00E9s se vissent sur la tranche du fond : colle + 3 vis 4\u00D740 par jonction, avant-trou \u00D82,5 mm pour ne pas faire \u00E9clater le contreplaqu\u00E9.</p>
+    ${d.hasA ? `<p>Le <b>c\u00F4t\u00E9 gauche</b>, celui qu\u2019on voit depuis le radiateur, descend d\u2019un seul tenant <b>jusqu\u2019au sol</b> (<span class="num">${fmt(d.Hc + P.socle)} cm</span> de haut). Trace une ligne \u00E0 <span class="num">${fmt(P.socle)} cm</span> du bas et visse le fond dessus \u00E0 cette hauteur. Entaille le bas \u00E0 l\u2019arri\u00E8re pour la plinthe murale et colle 2 patins feutre dessous.</p>` : ''}
+    <p>Visse ensuite les pieds r\u00E9glables sous le fond, \u00E0 5 cm des bords, puis r\u00E8gle-les pour que la joue touche juste le sol.</p>` },
+  { t:(P,d)=> d.modB ? 'Caisson B : joue de finition' : 'Caisson B : traverses et dos', b:(P,d)=> d.modB ? `
+    <p>D\u00E9coupe la <b>joue</b> dans le contreplaqu\u00E9 (<span class="num">${fmt(P.H - d.EPp)} \u00D7 ${fmt(d.zC - .5)} cm</span>) et entaille-la en bas \u00E0 l\u2019arri\u00E8re pour passer la plinthe murale.</p>
+    <p>Pose-la contre le c\u00F4t\u00E9 gauche du module, c\u00F4t\u00E9 radiateur, et assemble-les avec 4 vis de jonction \u00D85. Elle cache le c\u00F4t\u00E9 blanc du module, porte le bandeau et re\u00E7oit le guide bas de la porte droite.</p>
+    ${d.modB.gap > 1 ? `<p class="note">Il reste <span class="num">${fmt(d.modB.gap)} cm</span> entre le module et le mur de droite. La porte coulissante le cache ; tu peux y glisser une \u00E9tag\u00E8re fine ou un fileur.</p>` : ''}` : `
+    <p>La <b>traverse avant</b>, pos\u00E9e \u00E0 plat, tient l\u2019\u00E9cartement des c\u00F4t\u00E9s en haut. La <b>traverse arri\u00E8re</b>, debout, servira \u00E0 visser le caisson au mur.</p>
+    <p>Le dos en 8 mm met le caisson d\u2019\u00E9querre : mesure les deux diagonales, elles doivent \u00EAtre \u00E9gales, puis colle et visse le dos tous les 15 cm (vis 3,5\u00D716).</p>
+    ${d.outletIn==='B' ? `<p class="note">La prise tombe derri\u00E8re ce caisson : pr\u00E9vois une d\u00E9coupe d\u2019environ 12\u00D712 cm dans le dos.</p>`:''}` },
+  { t:'Poser, niveler, fixer au mur', b:(P,d)=> d.modB ? `
+    <p>Visse le <b>tasseau d\u2019\u00E9cartement</b> au mur, en haut : il comble les <span class="num">${fmt(d.modB.z0)} cm</span> entre le dos des modules et le mur, et laisse un passage pour les c\u00E2bles.</p>
+    <p>Mets les modules en place, r\u00E8gle les pieds au niveau dans les deux sens, puis visse chaque module au mur \u00E0 travers le tasseau (2 vis + chevilles). C\u2019est l\u2019anti-basculement.</p>` : `
+    <p>Mets le caisson B en place. R\u00E8gle les pieds jusqu\u2019\u00E0 ce que le haut des c\u00F4t\u00E9s affleure la ligne trac\u00E9e, avec le niveau pos\u00E9 dans les deux sens.</p>
+    <p>Visse-le au mur \u00E0 travers la traverse arri\u00E8re : 2 vis + chevilles adapt\u00E9es. C\u2019est l\u2019anti-basculement.</p>` },
+  { t:'Caisson roulant et \u00E9tag\u00E8re', b:(P,d)=>`
+    <p>Le caisson roulant fait <span class="num">${fmt(d.mob.w)} \u00D7 ${fmt(d.mob.d)} cm</span> pour <span class="num">${fmt(d.mob.h)} cm</span> de haut, sur 4 roulettes de 5 cm (dont 2 avec frein). Il passe sous la ceinture avec 1 cm de jeu.</p>
+    <p>C\u00F4t\u00E9s viss\u00E9s sur le dessus et le dessous, une \u00E9tag\u00E8re fixe au milieu, dos en 8 mm. La fa\u00E7ade reste ouverte : <span class="num">${fmt(d.mobGap)} cm</span> par niveau, ${d.mobGap >= 22 ? 'les bobines de 1 kg (\u00D8 20 cm) tiennent debout.' : 'trop juste pour des bobines debout (\u00D8 20 cm).'}</p>
+    <p>Pour l\u2019angle : fais coulisser la porte gauche devant le radiateur, tire le caisson par la poign\u00E9e, puis fais glisser la porte de la biblioth\u00E8que vers l\u2019entr\u00E9e.</p>
+    ${d.outletIn==='A' ? `<p class="note">La prise murale est derri\u00E8re le caisson roulant, avec 6 cm de jeu : prends une fiche coud\u00E9e ou une multiprise extra-plate.</p>`:''}
+    <p>${d.modB ? 'Dans les modules, pose les tablettes achet\u00E9es \u00E0 part sur leurs taquets.' : 'Dans le caisson B, pose l\u2019\u00E9tag\u00E8re sur 4 taquets \u00D85.'}</p>` },
+  { t:'Plan de travail', b:(P,d)=>`
+    ${d.cp ? `<p>Fais couper en magasin <b>deux bandes</b> de <span class="num">${fmt(d.planL + 1)} \u00D7 ${fmt(d.Dmax + 1)} cm</span> dans le contreplaqu\u00E9 bouleau 18 mm (1 cm de surcote pour affleurer apr\u00E8s collage). Garde la plus belle face en dessus.</p>
+    <p><b>Collage</b> : \u00E9tale la colle vinylique au rouleau sur toute la surface, pose la couche du dessus, puis visse par en dessous (vis 4\u00D730 tous les 25 cm, depuis la couche du bas) en guise de serre-joints. Laisse s\u00E9cher une nuit \u00E0 plat.</p>
+    ${d.planL > 248 ? `<p class="note">Le plan fait plus de 250 cm : il faut un joint. D\u00E9cale les joints des deux couches d\u2019au moins 60 cm, et place-les au-dessus d\u2019un appui.</p>` : ''}` :
+    `<p>Plan en ch\u00EAne de 38 mm, coup\u00E9 \u00E0 <span class="num">${fmt(d.planL)} cm</span> de long dans un plan d\u2019au moins <span class="num">${fmt(d.Dmax)} cm</span> de profondeur. Fais la coupe de longueur en magasin si possible.</p>`}
+    ${P.vagueG > 0 || P.vagueD > 0 ? `<p><b>La vague</b> : retourne le plan, marque trois points (le creux \u00E0 <span class="num">${fmt(P.D)} cm</span> du chant arri\u00E8re, le sommet \u00E0 <span class="num">${fmt(d.Dmax)} cm</span>, et la fin de la courbe). Cintre une latte souple sur ces points, trace, puis coupe \u00E0 la scie sauteuse 2 mm \u00E0 l\u2019ext\u00E9rieur du trait. ${d.cp ? 'Comme les deux couches sont d\u00E9j\u00E0 coll\u00E9es, la coupe les met d\u2019\u00E9querre d\u2019un coup. Ponce le chant au grain 80 puis 120 jusqu\u2019au trait : c\u2019est l\u00E0 que les plis apparaissent en lignes r\u00E9guli\u00E8res. Casse juste l\u2019ar\u00EAte (fraise R3 ou papier) pour ne pas d\u00E9former les plis.' : 'Ponce \u00E0 la cale jusqu\u2019au trait et arrondis le chant (d\u00E9fonceuse, fraise quart-de-rond R6, ou au papier).'} La chute peut servir de tablette.</p>` : ''}
+    <p>D\u00E9coupe l\u2019<b>encoche arri\u00E8re</b> au-dessus du radiateur : <span class="num">${fmt(d.slot1 - d.slot0)} \u00D7 ${d.fente} cm</span>, \u00E0 la scie sauteuse, contre le mur.</p>
+    <p>${d.cp ? 'Passe <b>3 couches d\u2019huile-cire dure</b> mate (type Osmo Polyx), en insistant sur le chant qui boit beaucoup. Une couche dessous suffit : le contreplaqu\u00E9 ne se voile pas comme le massif.' : 'Huile le plan <b>dessus et dessous</b> avant la pose, sinon il se voile.'} Fixe-le par en dessous (vis 4\u00D730) \u00E0 travers le tasseau, la ceinture, la joue et les traverses du caisson B. ${d.cp ? '' : 'Fais des trous ovales pour laisser le bois bouger.'}</p>
+    ${d.hasA && d.hasB ? `<p>Le <b>bandeau avant</b> (<span class="num">${fmt(d.bandL)} cm</span>) se visse entre la joue et le caisson B. Il rigidifie la port\u00E9e au-dessus du radiateur sans le fermer.</p>`:''}` },
+  { t:'Grille et passe-c\u00E2bles', b:(P,d)=>`
+    <p>Visse une t\u00F4le perfor\u00E9e en alu (2 mm) par-dessus l\u2019encoche, en d\u00E9bord de 2 cm : l\u2019air chaud du radiateur sort par l\u00E0, et les c\u00E2bles peuvent y passer.</p>
+    <p>Perce un passe-c\u00E2ble \u00D860 \u00E0 la scie cloche derri\u00E8re chaque imprimante.</p>` },
+  { t:'Rail et portes coulissantes', b:(P,d)=>`
+    <p>Visse le <b>rail suspendu</b> sous l\u2019avant du plan, sur toute la longueur (<span class="num">${fmt(d.planL)} cm</span>), une vis tous les 30 cm. Un rail de placard \u00AB 1 voie \u00BB pour portes de 18 mm suffit.</p>
+    <p>D\u00E9fonce une <b>rainure de 6 \u00D7 10 mm</b> sous chaque porte (d\u00E9fonceuse ou 2 passes de scie circulaire). Monte 2 chariots en haut de chaque porte, accroche-les dans le rail et r\u00E8gle la hauteur pour garder 1,5 cm au-dessus du sol.</p>
+    <p>Visse les deux <b>guides au sol</b> de part et d\u2019autre du radiateur : chaque porte reste engag\u00E9e sur son guide, ouverte comme ferm\u00E9e. Pose les but\u00E9es en bout de rail et les poign\u00E9es cuvettes.</p>
+    <p>Porte gauche : elle d\u00E9gage <span class="num">${fmt(Math.min(d.WA, d.doorShift))} cm</span> de la zone gauche. Porte droite : <span class="num">${fmt(Math.min(d.WB, d.doorShift))} cm</span> du caisson B. Les deux portes ne peuvent pas \u00EAtre ouvertes en m\u00EAme temps (un seul rail).</p>
+    <p>Clipse enfin la plinthe du caisson B, en retrait de 4 cm.</p>` },
+  { t:'Imprimantes en place', b:(P,d)=>`
+    <p>La P2S sur le plan \u00E0 gauche, id\u00E9alement sur des patins anti-vibrations ou une dalle \u00E9paisse. Elle est sur la partie fixe : tu peux sortir le caisson roulant m\u00EAme pendant une impression.</p>
+    <p>L\u2019imprimante laser \u00E0 droite. Raccourcis le rideau \u00E0 hauteur du plan, puis colle le bureau contre le meuble, r\u00E9gl\u00E9 \u00E0 <span class="num">${fmt(P.H)} cm</span>.</p>
+    <p class="note">Dimensions des imprimantes approximatives (P2S \u2248 39 \u00D7 41 \u00D7 48 cm, laser \u2248 41 \u00D7 40 \u00D7 32 cm). V\u00E9rifie les fiches techniques, et pr\u00E9vois de la place derri\u00E8re la P2S si tu ajoutes un AMS.</p>` },
+];
+
+/* ---------- Pi\u00E8ces du meuble ---------- */
+function buildParts(P, d){
+  const parts = []; const { EP, EPd, EPp, Hc, Dc, dd, zc0 } = d; const ys = P.socle;
+  /* --- quincaillerie dessin\u00E9e ---
+     vis : p = centre de la t\u00EAte (pos\u00E9e sur la face), ax = axe, dir = sens vers lequel la t\u00EAte regarde (la vis entre \u00E0 l\u2019oppos\u00E9) */
+  const AX = { x:[1,0,0], y:[0,1,0], z:[0,0,1] };
+  const ROT = { x:{rz:Math.PI/2}, y:{}, z:{rx:Math.PI/2} };
+  const vis = (p, ax, dir, L, r=.2) => { const v = AX[ax], e = v.map(c => c*dir);
+    return [ { cyl:[r*.95, L], p:p.map((c,i) => c - e[i]*L/2), ...ROT[ax], m:'screw', seg:8, exd:e },
+             { cyl:[r*2, .14], p:p.map((c,i) => c + e[i]*.07), ...ROT[ax], m:'screwHead', seg:12, exd:e } ]; };
+  const cheville = (x, y, L=5) => [{ cyl:[.4, L], p:[x, y, -L/2], rx:Math.PI/2, m:'plug', seg:10, exd:[0,0,-1] }];
+  const lin = (a, b, n) => n <= 1 ? [(a+b)/2] : Array.from({length:n}, (_, i) => a + (b-a)*i/(n-1));
+  const every = (a, b, step) => lin(a, b, Math.max(2, Math.round((b-a)/step) + 1));
+  // \u00E9querre : (x, y, z) point de la face du panneau juste sous le plan (y = dessous du plan), n = normale sortante de la face
+  const equerre = (x, y, z, n) => { const onX = n[0] !== 0, sg = onX ? Math.sign(n[0]) : Math.sign(n[2]);
+    const at = o => onX ? [x + sg*o, z] : [x, z + sg*o];
+    const [vx, vz] = at(.1), [hx, hz] = at(1.6), [sx, sz] = at(.2), [tx, tz] = at(2.1);
+    return [ { s: onX ? [.2, 3, 2] : [2, 3, .2], p:[vx, y-1.5, vz], m:'metal', exd:n },
+             { s: onX ? [3, .2, 2] : [2, .2, 3], p:[hx, y-.1, hz], m:'metal', exd:n },
+             ...vis([sx, y-2.1, sz], onX ? 'x' : 'z', sg, 1.6, .175), ...vis([tx, y-.2, tz], 'y', -1, 1.6, .175).map(m => ({ ...m, exd:[0,-1,0] })) ]; };
+  const NB = ms => ms.filter(m => m.m === 'screw').length;
+  const add = o => { o.meshes.forEach(m => m.m = m.m || 'ply'); parts.push(o); };
+  const carc = (tag, a, b, s, side) => {
+    const W = b - a, xm = (a+b)/2, zm = zc0 + EPd + dd/2, zf = zc0 + Dc, C = `caisson ${tag}`;
+    const fx = [a+5, b-5]; if (W > 90) fx.splice(1, 0, xm);
+    const fz = [zc0+EPd+5, zf-6]; const feet = [];
+    fx.forEach(x => fz.forEach(z => feet.push({cyl:[1.4, ys-1], p:[x, (ys-1)/2+1, z], m:'foot'}, {cyl:[3, 1], p:[x, .5, z], m:'foot'})));
+    add({ id:tag+'pieds', name:`Pieds r\u00E9glables, ${C}`, step:s.a, meshes:feet, ex:[0,-1,0], hw:[['Pied de cuisine r\u00E9glable', fx.length*2], ['Clip de plinthe', fx.length]], note:`${fx.length*2} pieds r\u00E9glables viss\u00E9s sous le fond, \u00E0 5 cm des bords.` });
+    add({ id:tag+'fond', name:`Fond, ${C}`, step:s.a, meshes:[{s:[W-2*EP, EP, dd], p:[xm, ys+EP/2, zm]}], ex:[0,-1,0], cut:{label:'Fond', mat:'ply'} });
+    // c\u00F4t\u00E9 visible (radiateur) : une seule joue du sol jusque sous le plan, pas de plinthe rapport\u00E9e
+    const sideP = (k, x, full, nm) => full
+      ? add({ id:tag+k, name:`${nm}, ${C} (jusqu\u2019au sol)`, step:s.a, meshes:[{s:[EP, Hc+ys, dd], p:[x, (Hc+ys)/2, zm]}], ex:[k==='cg'?-1:1,0,0], cut:{label:'Joue pleine hauteur', mat:'ply'},
+          note:'D\u2019un seul tenant du sol au plan : elle cache les pieds c\u00F4t\u00E9 radiateur. Entaille en bas \u00E0 l\u2019arri\u00E8re pour la plinthe murale, et 2 patins feutre dessous.' })
+      : add({ id:tag+k, name:`${nm}, ${C}`, step:s.a, meshes:[{s:[EP, Hc, dd], p:[x, ys+Hc/2, zm]}], ex:[k==='cg'?-1:1,0,0], cut:{label:'C\u00F4t\u00E9', mat:'ply'} });
+    sideP('cg', a+EP/2, side==='l', 'C\u00F4t\u00E9 gauche'); sideP('cd', b-EP/2, side==='r', 'C\u00F4t\u00E9 droit');
+    add({ id:tag+'ta', name:`Traverse avant, ${C}`, step:s.b, meshes:[{s:[W-2*EP, EP, 10], p:[xm, ys+Hc-EP/2, zf-5]}], ex:[0,1,0], cut:{label:'Traverse avant', mat:'ply'}, note:'Pos\u00E9e \u00E0 plat entre les c\u00F4t\u00E9s, affleurant le haut.' });
+    add({ id:tag+'tr', name:`Traverse arri\u00E8re, ${C}`, step:s.b, meshes:[{s:[W-2*EP, 10, EP], p:[xm, ys+Hc-5, zc0+EPd+EP/2]}], ex:[0,1,0], cut:{label:'Traverse arri\u00E8re', mat:'ply'}, note:'Pos\u00E9e debout contre le dos. Sert \u00E0 visser le caisson au mur.' });
+    add({ id:tag+'dos', name:`Dos, ${C}`, step:s.b, meshes:[{s:[W, Hc, EPd], p:[xm, ys+Hc/2, zc0+EPd/2], m:'back'}], ex:[0,1.3,0], cut:{label:'Dos', mat:'back'},
+      note: d.outletIn===tag ? 'D\u00E9coupe environ 12\u00D712 cm pour la prise murale.' : 'Coll\u00E9-viss\u00E9 sur l\u2019arri\u00E8re des c\u00F4t\u00E9s et du fond, tous les 15 cm.' });
+    const zT = zc0+EPd+EP;  // face avant de la traverse arri\u00E8re
+    const scr = [a+12, b-12].flatMap(x => [...vis([x, ys+Hc-5, zT], 'z', 1, zT + 5, .3), ...cheville(x, ys+Hc-5)]);
+    add({ id:tag+'fix', name:`Fixations murales, ${C}`, step:5, meshes:scr, ex:[0,0,0], hw:[['Vis + cheville murale (selon mur)', 2]], note:'Deux vis \u00E0 travers la traverse arri\u00E8re et le dos, dans le mur.' });
+    add({ id:tag+'et', name:`\u00C9tag\u00E8re, ${C}`, step:s.c, meshes:[{s:[W-2*EP-.2, EP, dd-3], p:[xm, ys+EP+d.shelfGap+EP/2, zc0+EPd+(dd-3)/2]}], ex:[0,0,1.4], cut:{label:'\u00C9tag\u00E8re', mat:'ply'}, hw:[['Taquet d\u2019\u00E9tag\u00E8re \u00D85', 4]] });
+    { // vis d\u2019assemblage du caisson (colle + vis 4\u00D740, avant-trou \u00D82,5, t\u00EAte frais\u00E9e)
+      const zs = lin(zm - dd/2 + 5, zm + dd/2 - 5, 3), yTop = ys + Hc;
+      const sideScr = (yy, zz) => [a, b].flatMap((x, i) => zz.flatMap(z => vis([x, yy, z], 'x', i ? 1 : -1, 4)));
+      const m1 = sideScr(ys + EP/2, zs);
+      add({ id:tag+'v1', name:`Vis c\u00F4t\u00E9s \u2194 fond, ${C}`, step:s.a, meshes:m1, ex:[0,0,0], hw:[['Vis 4\u00D740 t\u00EAte frais\u00E9e', NB(m1)]], note:'3 vis par jonction, \u00E0 travers le c\u00F4t\u00E9 dans la tranche du fond. Colle vinylique sur la tranche, avant-trou \u00D82,5 mm, fraisage pour que la t\u00EAte affleure.' });
+      const m2 = [...sideScr(yTop - EP/2, [zf - 8, zf - 2]), ...sideScr(yTop - 8, [zc0 + EPd + EP/2]), ...sideScr(yTop - 2, [zc0 + EPd + EP/2])];
+      add({ id:tag+'v2', name:`Vis c\u00F4t\u00E9s \u2194 traverses, ${C}`, step:s.b, meshes:m2, ex:[0,0,0], hw:[['Vis 4\u00D740 t\u00EAte frais\u00E9e', NB(m2)]], note:'2 vis par bout de traverse, \u00E0 travers les c\u00F4t\u00E9s. Coll\u00E9 aussi.' });
+      const zb = zc0;  // face arri\u00E8re du dos
+      const m3 = [ ...[a + EP/2, b - EP/2].flatMap(x => every(ys + 4, yTop - 4, 15).map(y => [x, y])),
+                   ...every(a + 10, b - 10, 15).flatMap(x => [[x, ys + EP/2], [x, yTop - 5]]) ].flatMap(([x, y]) => vis([x, y, zb], 'z', -1, 1.6, .175));
+      add({ id:tag+'v3', name:`Pointes / vis du dos, ${C}`, step:s.b, meshes:m3, ex:[0,1.3,0], hw:[['Vis 3,5\u00D716', NB(m3)]], note:'Tous les 15 cm dans la tranche des c\u00F4t\u00E9s, du fond et de la traverse arri\u00E8re. Le dos met le caisson d\u2019\u00E9querre : v\u00E9rifie les diagonales avant de visser.' });
+      const yE = ys + EP + d.shelfGap, zE = [zc0 + EPd + 5, zc0 + EPd + dd - 8];
+      const m4 = [a + EP + .4, b - EP - .4].flatMap(x => zE.map(z => ({ cyl:[.25, 1.6], p:[x, yE - .3, z], rz:Math.PI/2, m:'metal', seg:8, exd:[0,0,1] })));
+      add({ id:tag+'tq', name:`Taquets d\u2019\u00E9tag\u00E8re, ${C}`, step:s.c, meshes:m4, ex:[0,0,1.4], note:'Taquets \u00D85 dans des trous perc\u00E9s \u00E0 10 mm de profondeur. Perce une rang\u00E9e tous les 32 mm avec un gabarit pour pouvoir r\u00E9gler la hauteur.' });
+      const m5 = fx.flatMap(x => fz.flatMap(z => [ { s:[5, .25, 5], p:[x, ys - .125, z], m:'metal', exd:[0,-1,0] },
+        ...[[-1.8,-1.8],[1.8,-1.8],[-1.8,1.8],[1.8,1.8]].flatMap(([u, w]) => vis([x+u, ys - .25, z+w], 'y', -1, 1.6, .175).map(m => ({ ...m, exd:[0,-1,0] }))) ]));
+      add({ id:tag+'v5', name:`Platines des pieds, ${C}`, step:s.a, meshes:m5, ex:[0,-1,0], hw:[['Vis 3,5\u00D716', NB(m5)]], note:'Chaque pied a une platine viss\u00E9e par 4 vis sous le fond, \u00E0 5 cm des bords.' });
+      const m6 = fx.map(x => ({ s:[1.4, 3, 1.4], p:[x, 3.5, zf - 5.5], m:'dark', exd:[0,0,1] }));
+      add({ id:tag+'clip', name:`Clips de plinthe, ${C}`, step:s.d, meshes:m6, ex:[0,0,1], note:'Le clip s\u2019enclenche sur le tube du pied ; la plinthe se clipse dessus, sans vis.' });
+      const m7 = [ ...[a + 10, xm, b - 10].flatMap(x => vis([x, yTop - EP, zf - 5], 'y', -1, 3)),
+                   ...[a + 25, b - 25].flatMap(x => equerre(x, yTop, zT, [0,0,1])),
+                   ...equerre(a + EP, yTop, zm, [1,0,0]), ...equerre(b - EP, yTop, zm, [-1,0,0]) ];
+      add({ id:tag+'v7', name:`Fixation du plan sur le ${C}`, step:7, meshes:m7, ex:[0,-.3,0], hw:[['Vis 4\u00D730', 3], ['\u00C9querre d\u2019assemblage 20 mm', 4], ['Vis 3,5\u00D716', 8]], note:'Par en dessous : 3 vis \u00E0 travers la traverse avant, et 4 \u00E9querres (traverse arri\u00E8re et c\u00F4t\u00E9s). Pas de colle, pour pouvoir d\u00E9monter le plan.' });
+    }
+    { const pa = side==='l' ? a+EP : a, pb = side==='r' ? b-EP : b;
+      add({ id:tag+'pl', name:`Plinthe avant, ${C}`, step:s.d, meshes:[{s:[pb-pa, ys-1, EP], p:[(pa+pb)/2, (ys-1)/2+.5, zf-4-EP/2]}], ex:[0,0,1], cut:{label:'Plinthe avant', mat:'ply'}, note:'Clips\u00E9e sur les pieds, en retrait de 4 cm, arr\u00EAt\u00E9e contre la joue.' }); }
+  };
+  if (d.hasA) {
+    const a = d.x0, b = d.xa1, top = P.H - EPp, zF = d.zC, m = d.mob;
+    add({ id:'Atas', name:'Tasseau mural, zone gauche', step:2, meshes:[{s:[b-EP-a, 4.4, 2.7], p:[(a+b-EP)/2, top-2.2, 1.65], m:'wood'}], ex:[0,1,0],
+      cut:{label:'Tasseau mural 27\u00D744', mat:'wood'}, hw:[['Vis + cheville murale (selon mur)', Math.max(2, Math.ceil((b-a)/30))]], note:'Viss\u00E9 au mur, le dessus sur la ligne trac\u00E9e. Porte l\u2019arri\u00E8re du plan.' });
+    add({ id:'Ajoue', name:'Joue fixe (c\u00F4t\u00E9 radiateur)', step:2, meshes:[{s:[EP, top, zF-.5], p:[b-EP/2, top/2, (zF+.5)/2]}], ex:[1,0,0],
+      cut:{label:'Joue fixe', mat:'ply'}, hw:[['\u00C9querre de fixation', 2]], note:`Entaille en bas \u00E0 l\u2019arri\u00E8re de ${fmt(P.plintheH)} \u00D7 ${fmt(P.plinthe)} cm pour la plinthe murale.` });
+    add({ id:'Apied', name:'Pied avant (contre la biblioth\u00E8que)', step:2, meshes:[{s:[4.5, top, 4.5], p:[a+2.25, top/2, zF-2.25], m:'wood'}], ex:[0,0,1],
+      cut:{label:'Pied avant 45\u00D745', mat:'wood'}, hw:[['Patin feutre', 1]], note:'Ne touche pas la fa\u00E7ade de la biblioth\u00E8que : les portes coulissantes restent libres.' });
+    add({ id:'Acein', name:'Ceinture avant, zone gauche', step:2, meshes:[{s:[b-EP-a-4.5, 8, EP], p:[(a+4.5+b-EP)/2, top-4, zF-EP/2]}], ex:[0,-1,0],
+      cut:{label:'Ceinture avant', mat:'ply'}, note:'Viss\u00E9e entre le pied avant et la joue, sous le plan.' });
+    { const n = Math.max(2, Math.ceil((b-a)/30)), xs = lin(a + 8, b - EP - 8, n);
+      const w1 = xs.flatMap(x => [...vis([x, top - 2.2, 3.0], 'z', 1, 8, .3), ...cheville(x, top - 2.2)]);
+      add({ id:'Av1', name:'Vis murales du tasseau', step:2, meshes:w1, ex:[0,1,0], hw:[['Vis 6\u00D780 + cheville', n]], note:'Une vis tous les 30 cm environ, dans des chevilles adapt\u00E9es au mur. Le dessus du tasseau sur la ligne trac\u00E9e.' });
+      const wq = y => [ { s:[.2, 2, 3], p:[b - EP - .1, y, 1.8], m:'metal', exd:[-1,0,0] }, { s:[3, 2, .2], p:[b - EP - 1.6, y, .1], m:'metal', exd:[0,0,1] },
+        ...vis([b - EP - .2, y, 2.3], 'x', -1, 1.6, .175), ...vis([b - EP - 2.1, y, .2], 'z', 1, 5, .2), ...cheville(b - EP - 2.1, y, 4) ];
+      const w2 = [...wq(20), ...wq(top - 15)];
+      add({ id:'Av2', name:'\u00C9querres murales de la joue', step:2, meshes:w2, ex:[0,0,0], hw:[['\u00C9querre d\u2019assemblage 30 mm', 2], ['Vis 3,5\u00D716', 2], ['Vis 4\u00D750 + cheville', 2]], note:'Deux \u00E9querres \u00E0 l\u2019int\u00E9rieur de la joue, viss\u00E9es au mur : elle ne peut plus basculer.' });
+      const w3 = [ ...[top - 6, top - 2].flatMap(y => vis([a, y, zF - EP/2], 'x', -1, 7, .25)),
+                   ...[top - 6, top - 2].flatMap(y => vis([b, y, zF - EP/2], 'x', 1, 4)) ];
+      add({ id:'Av3', name:'Vis de la ceinture (pied et joue)', step:2, meshes:w3, ex:[0,0,0], hw:[['Vis 5\u00D770', 2], ['Vis 4\u00D740 t\u00EAte frais\u00E9e', 2]], note:'Assemble d\u2019abord la ceinture sur le pied, \u00E0 plat (2 vis 5\u00D770 \u00E0 travers le pied). Puis visse l\u2019autre bout \u00E0 travers la joue (2 vis 4\u00D740). Colle sur les tranches.' });
+      const xq = lin(a + 12, b - EP - 12, Math.max(2, Math.round((b-a)/35)));
+      const w4 = [ ...xq.flatMap(x => equerre(x, top, 3.0, [0,0,1])), ...lin(a + 15, b - EP - 15, 2).flatMap(x => equerre(x, top, zF - EP, [0,0,-1])),
+                   ...equerre(b - EP, top, zF*.3, [-1,0,0]), ...equerre(b - EP, top, zF*.75, [-1,0,0]), ...equerre(a + 4.5, top, zF - 2.25, [1,0,0]) ];
+      add({ id:'Av4', name:'\u00C9querres sous le plan, zone gauche', step:7, meshes:w4, ex:[0,-.3,0], hw:[['\u00C9querre d\u2019assemblage 20 mm', w4.filter(m => m.s && m.s[1] === 3).length], ['Vis 3,5\u00D716', NB(w4)]], note:'Le plan est tenu par en dessous : \u00E9querres sur le tasseau, la ceinture, la joue et le pied.' });
+    }
+    const mx = (m.x0+m.x1)/2, mz = (m.z0+m.z1)/2, M_ = { step:6, mobile:true };
+    add({ ...M_, id:'Amc', name:'C\u00F4t\u00E9s, caisson roulant', meshes:[{s:[EP, m.h, m.d], p:[m.x0+EP/2, m.y0+m.h/2, mz]}, {s:[EP, m.h, m.d], p:[m.x1-EP/2, m.y0+m.h/2, mz]}], ex:[0,1,0], cut:{label:'C\u00F4t\u00E9 roulant', mat:'ply'} });
+    parts[parts.length-1].cut.qty = 2;
+    add({ ...M_, id:'Amdd', name:'Dessus et dessous, caisson roulant', meshes:[{s:[m.w-2*EP, EP, m.d], p:[mx, m.y0+EP/2, mz]}, {s:[m.w-2*EP, EP, m.d], p:[mx, m.y0+m.h-EP/2, mz]}], ex:[0,1,0], cut:{label:'Dessus / dessous roulant', mat:'ply', qty:2} });
+    add({ ...M_, id:'Amet', name:'\u00C9tag\u00E8re fixe, caisson roulant', meshes:[{s:[m.w-2*EP, EP, m.d-EPd], p:[mx, m.y0+EP+d.mobGap+EP/2, mz+EPd/2]}], ex:[0,0,1.4], cut:{label:'\u00C9tag\u00E8re roulant', mat:'ply'} });
+    add({ ...M_, id:'Amdos', name:'Dos, caisson roulant', meshes:[{s:[m.w, m.h, EPd], p:[mx, m.y0+m.h/2, m.z0-EPd/2], m:'back'}], ex:[0,1.3,0], cut:{label:'Dos roulant', mat:'back'} });
+    add({ ...M_, id:'Amrou', name:'Roulettes', meshes:[[m.x0+4,m.z0+4],[m.x1-4,m.z0+4],[m.x0+4,m.z1-4],[m.x1-4,m.z1-4]].flatMap(([x,z]) => [
+      {s:[6, .3, 5], p:[x, m.y0-.15, z], m:'metal'},                 // platine viss\u00E9e sous le caisson
+      {s:[3, 2, 2.6], p:[x, m.y0-1.3, z], m:'metal'},                // chape pivotante
+      {cyl:[2.5, 1.8], p:[x, 2.5, z-.6], rz:Math.PI/2, m:"black"}, {cyl:[.35, 2.4], p:[x, 2.5, z-.6], rz:Math.PI/2, m:'metal', seg:8},
+      ...(z > m.z0 + 10 ? [{s:[1.6, .3, 2.2], p:[x, 4.3, z+1.6], m:'red'}] : []) ]), ex:[0,-1,0],
+      hw:[['Roulette pivotante \u00D850 (dont 2 \u00E0 frein)', 4]], note:'Roulettes \u00E0 platine, viss\u00E9es sous le dessous. Freins c\u00F4t\u00E9 fa\u00E7ade.' });
+    const yBa = m.y0 + m.h - EP - 3, pw = Math.min(30, m.w*.5);
+    add({ ...M_, id:'Amba', name:'Bandeau avant, caisson roulant', meshes:[{s:[m.w-2*EP, 6, EP], p:[mx, yBa, m.z1-EP/2]}], ex:[0,0,1], cut:{label:'Bandeau roulant', mat:'ply'}, note:'Traverse de 6 cm sous le dessus, \u00E0 l\u2019avant : rigidifie le caisson, et sa d\u00E9coupe sert de poign\u00E9e.' });
+    add({ ...M_, id:'Ampoi', name:'Prise de main, caisson roulant', meshes:[
+        {s:[pw*.6, 2.6, .2], p:[mx, yBa, m.z1 + .02], m:'dark'}, {cyl:[1.3, .2], p:[mx - pw*.3, yBa, m.z1 + .02], rx:Math.PI/2, m:'dark', seg:16}, {cyl:[1.3, .2], p:[mx + pw*.3, yBa, m.z1 + .02], rx:Math.PI/2, m:'dark', seg:16} ],
+      ex:[0,0,1], note:`Lumi\u00E8re oblongue de ${Math.round(pw*.6 + 2.6)} \u00D7 2,6 cm d\u00E9coup\u00E9e dans le bandeau : on y passe les doigts pour tirer le caisson. Rien ne d\u00E9passe, donc la porte coulissante passe devant sans toucher. Deux trous \u00E0 la scie cloche \u00D826 aux bouts, puis la scie sauteuse entre les deux, et un arrondi au papier.` });
+    { const zs = lin(m.z0 + 4, m.z1 - 4, 3), yE = m.y0 + EP + d.mobGap + EP/2;
+      const sc = (yy, zz, L=4) => [m.x0, m.x1].flatMap((x, i) => zz.flatMap(z => vis([x, yy, z], 'x', i ? 1 : -1, L)));
+      const r1 = [...sc(m.y0 + EP/2, zs), ...sc(m.y0 + m.h - EP/2, zs), ...sc(yE, [m.z0 + 6, m.z1 - 6]), ...sc(yBa - 1.5, [m.z1 - EP/2]), ...sc(yBa + 1.5, [m.z1 - EP/2])];
+      add({ ...M_, id:'Amv1', name:'Vis d\u2019assemblage, caisson roulant', meshes:r1, ex:[0,0,0], hw:[['Vis 4\u00D740 t\u00EAte frais\u00E9e', NB(r1)]], note:'C\u00F4t\u00E9s viss\u00E9s dans les tranches du dessus, du dessous, de l\u2019\u00E9tag\u00E8re et du bandeau. Colle + avant-trou \u00D82,5.' });
+      const r2 = [ ...[m.x0 + EP/2, m.x1 - EP/2].flatMap(x => every(m.y0 + 4, m.y0 + m.h - 4, 15).map(y => [x, y])),
+                   ...every(m.x0 + 8, m.x1 - 8, 15).flatMap(x => [[x, m.y0 + EP/2], [x, m.y0 + m.h - EP/2], [x, yE]]) ].flatMap(([x, y]) => vis([x, y, m.z0 - EPd], 'z', -1, 1.6, .175));
+      add({ ...M_, id:'Amv2', name:'Vis du dos, caisson roulant', meshes:r2, ex:[0,1.3,0], hw:[['Vis 3,5\u00D716', NB(r2)]], note:'Tous les 15 cm. Le dos garde le caisson d\u2019\u00E9querre quand on le tire.' });
+      const r3 = [[m.x0+4,m.z0+4],[m.x1-4,m.z0+4],[m.x0+4,m.z1-4],[m.x1-4,m.z1-4]].flatMap(([x, z]) => [[-2.3,-1.8],[2.3,-1.8],[-2.3,1.8],[2.3,1.8]].flatMap(([u, w]) => vis([x+u, m.y0 - .3, z+w], 'y', -1, 1.6, .2).map(v => ({ ...v, exd:[0,-1,0] }))));
+      add({ ...M_, id:'Amv3', name:'Vis des roulettes', meshes:r3, ex:[0,-1,0], hw:[['Vis 4\u00D716', NB(r3)]], note:'4 vis par platine, dans le dessous du caisson (18 mm : des vis de 16 mm ne traversent pas).' });
+    }
+  }
+  if (d.hasB && !d.modB) carc('B', d.xb0, d.x1, {a:3, b:4, c:6, d:9}, d.hasA ? 'l' : null);
+  if (d.modB) {
+    const m = d.modB, ys = m.leg, top = P.H - EPp, t = 1.6, zm = (m.z0 + m.z1)/2;
+    add({ id:'Bjoue', name:'Joue de finition, c\u00F4t\u00E9 radiateur', step:4, meshes:[{s:[EP, top, d.zC-.5], p:[d.xb0+EP/2, top/2, (d.zC+.5)/2]}], ex:[-1,0,0],
+      cut:{label:'Joue fixe', mat:'ply'}, hw:[['Vis de jonction \u00D85', 4]], note:`Cache le c\u00F4t\u00E9 du module, porte le bandeau et le guide bas de la porte droite. Entaille en bas \u00E0 l\u2019arri\u00E8re pour la plinthe murale.` });
+    let x = d.xb0 + EP + .2;
+    m.list.forEach((w, i) => {
+      const x0 = x, xm = x + w/2;
+      add({ id:'Bmod'+i, name:`Module ${m.name} ${w} \u00D7 ${m.d} \u00D7 ${m.h} cm`, step:3, kind:'module', meshes:[
+          {s:[t, m.h, m.d], p:[x0+t/2, ys+m.h/2, zm], m:'module'}, {s:[t, m.h, m.d], p:[x0+w-t/2, ys+m.h/2, zm], m:'module'},
+          {s:[w-2*t, t, m.d], p:[xm, ys+t/2, zm], m:'module'}, {s:[w-2*t, t, m.d], p:[xm, ys+m.h-t/2, zm], m:'module'},
+          {s:[w, m.h, .5], p:[xm, ys+m.h/2, m.z0+.25], m:'module'}, {s:[w-2*t-.2, t, m.d-4], p:[xm, ys+m.h/2, zm-1], m:'module'} ],
+        ex:[0,1,0], note:`Achet\u00E9 et mont\u00E9 selon la notice, sans porte (on met nos portes coulissantes). Tablette vendue \u00E0 part.` });
+      const feet = [[x0+5, m.z0+5], [x0+w-5, m.z0+5], [x0+5, m.z1-5], [x0+w-5, m.z1-5]].map(([fx, fz]) => ({cyl:[1.6, ys-.5], p:[fx, (ys-.5)/2+.5, fz], m:'foot'}));
+      add({ id:'Bpieds'+i, name:`Pieds, module ${i+1}`, step:3, meshes:feet, ex:[0,-1,0], note: m.key === 'metod' ? 'Pieds METOD 8 cm. Sur les modules de 37 cm, les trous ne sont pas perc\u00E9s : perce-les toi-m\u00EAme.' : 'Pieds Hettich r\u00E9glables 10\u201312 cm, r\u00E9gl\u00E9s \u00E0 11 cm.' });
+      x += w + .2;
+    });
+    const xe = x - .2;
+    if (m.z0 > 1) add({ id:'Bcale', name:'Tasseau d\u2019\u00E9cartement mural', step:5, meshes:[{s:[xe - (d.xb0+EP), 4.4, m.z0 - .3], p:[(d.xb0+EP+xe)/2, ys+m.h-8, (m.z0+.3)/2], m:'wood'}], ex:[0,1,0],
+      cut:{label:'Tasseau d\u2019\u00E9cartement', mat:'wood'}, hw:[['Vis + cheville murale (selon mur)', 2*m.n]], note:`Comble les ${fmt(m.z0)} cm entre le dos des modules et le mur. On visse les modules au mur \u00E0 travers ce tasseau. L\u2019espace derri\u00E8re sert aux c\u00E2bles.` });
+    add({ id:'Bpl', name:'Plinthe, zone droite', step:9, meshes:[{s:[xe - d.xb0 - EP, ys-1, EP], p:[(d.xb0+EP+xe)/2, (ys-1)/2+.5, m.z1-4-EP/2]}], ex:[0,0,1], cut:{label:'Plinthe avant', mat:'ply'}, note:'Coll\u00E9e ou clips\u00E9e sur les pieds, en retrait de 4 cm.' });
+  }
+
+  // fa\u00E7ade : deux portes suspendues \u00E0 un seul rail sous le plan, guides ponctuels au sol (pas de rail bas)
+  const yb = 1.5, yt = P.H - EPp - 4, dhh = yt - yb, dz = d.zC + 2;
+  const yU = P.H - EPp, Lr = d.x1 - d.x0, xr = (d.x0 + d.x1)/2;
+  // profil\u00E9 en C, ouvert en bas : \u00E2me viss\u00E9e au plan, 2 joues, 2 l\u00E8vres o\u00F9 roulent les galets
+  add({ id:'rail', name:'Rail de porte coulissante (1 voie)', step:9, meshes:[
+      {s:[Lr, .25, 3.4], p:[xr, yU-.125, dz], m:'alu'}, {s:[Lr, 3, .2], p:[xr, yU-1.5, dz-1.6], m:'alu'}, {s:[Lr, 3, .2], p:[xr, yU-1.5, dz+1.6], m:'alu'},
+      {s:[Lr, .2, 1.15], p:[xr, yU-2.9, dz-1.075], m:'alu'}, {s:[Lr, .2, 1.15], p:[xr, yU-2.9, dz+1.075], m:'alu'},
+      {s:[.15, 3, 3.4], p:[d.x0+.07, yU-1.5, dz], m:'dark'}, {s:[.15, 3, 3.4], p:[d.x1-.07, yU-1.5, dz], m:'dark'} ], ex:[0,-1,0],
+    hw:[[`Rail alu suspendu 1 voie, recoup\u00E9 \u00E0 ${fmt(Lr)} cm`, 1], ['Embout de rail', 2]], note:`Profil\u00E9 alu en C (environ 34 \u00D7 30 mm), ouvert en dessous. Recoup\u00E9 \u00E0 ${fmt(Lr)} cm \u00E0 la scie \u00E0 m\u00E9taux, \u00E9bavur\u00E9 \u00E0 la lime. Les deux portes roulent dans ce m\u00EAme rail.` });
+  const rv = every(d.x0 + 5, d.x1 - 5, 30).flatMap(x => vis([x, yU - .25, dz], 'y', -1, 2.5, .2));
+  add({ id:'railv', name:'Vis du rail', step:9, meshes:rv, ex:[0,-.5,0], hw:[['Vis 4\u00D725 t\u00EAte frais\u00E9e (fournies)', NB(rv)]], note:'Une vis tous les 30 cm dans l\u2019\u00E2me du rail, \u00E0 2 cm du bord avant du caisson. Les t\u00EAtes doivent \u00EAtre bien noy\u00E9es : les galets passent dessous.' });
+  const stop = x => [ {s:[2.4, 1.4, 2.8], p:[x, yU-1.2, dz], m:'dark', exd:[0,-1,0]}, {s:[.3, 1.2, 2.4], p:[x + (x < xr ? 1.35 : -1.35), yU-1.2, dz], m:'rubber', exd:[0,-1,0]}, ...vis([x, yU-.5, dz], 'y', -1, .8, .15) ];
+  add({ id:'butees', name:'But\u00E9es de fin de course', step:9, meshes:[...stop(d.x0 + 1.5), ...stop(d.x1 - 1.5)], ex:[0,-1,0], hw:[['But\u00E9e r\u00E9glable avec amortisseur caoutchouc', 2]], note:'Gliss\u00E9es dans le rail et bloqu\u00E9es par une vis de pression. Elles arr\u00EAtent chaque porte en fin de course, c\u00F4t\u00E9 mur. Les deux portes s\u2019arr\u00EAtent l\u2019une contre l\u2019autre devant le radiateur (tampon caoutchouc sur le chant).' });
+  const sd = [];
+  if (d.hasA) sd.push({ id:'SL', name:'Porte coulissante gauche', a:d.x0+.2, b:d.xa1+3, dir:1 });
+  if (d.hasB) sd.push({ id:'SR', name:'Porte coulissante droite', a:d.xb0-3, b:d.x1-.2, dir:-1 });
+  sd.forEach(o => add({ id:o.id, name:o.name, step:9, kind:'door', slide:o.dir,
+    meshes:[{s:[o.b-o.a, dhh, EP], p:[(o.a+o.b)/2, yb+dhh/2, dz], m:'door'},
+      // poign\u00E9e cuvette encastr\u00E9e (\u00D835 lam\u00E9) et rainure de guidage sous la porte
+      {cyl:[1.75, .4], p:[o.dir > 0 ? o.b-6 : o.a+6, yb+dhh*.55, dz+EP/2-.15], rx:Math.PI/2, m:'dark', seg:20},
+      {s:[o.b-o.a-.6, .06, .6], p:[(o.a+o.b)/2, yb-.02, dz], m:'dark'},
+      {s:[.06, 1.2, 1.4], p:[o.dir > 0 ? o.b-.03 : o.a+.03, yb+dhh*.5, dz], m:'rubber'},
+      // 2 chariots : platine viss\u00E9e sur le chant haut, tige filet\u00E9e r\u00E9glable, galets dans le rail
+      ...[o.a + 8, o.b - 8].flatMap(x => [
+        {s:[6, .3, 1.6], p:[x, yt+.15, dz], m:'metal'},
+        ...vis([x-2, yt+.3, dz], 'y', 1, 2.5, .17), ...vis([x+2, yt+.3, dz], 'y', 1, 2.5, .17),
+        {cyl:[.35, yU-2.2-(yt+.3)], p:[x, (yU-2.2+yt+.3)/2, dz], m:'metal', seg:10},
+        {cyl:[.6, .35], p:[x, yt+.8, dz], m:'metal', seg:6},
+        {s:[3.4, .8, 1.0], p:[x, yU-2.2, dz], m:'dark'},
+        ...[-1.1, 1.1].flatMap(u => [-1.0, 1.0].map(w => ({cyl:[.55, .45], p:[x+u, yU-2.25, dz+w], rx:Math.PI/2, m:'nylon', seg:14}))) ])],
+    ex:[0,0,1.5], cut:{label:'Porte coulissante', mat:'ply'}, hw:[['Chariot pour porte suspendue', 2], ['Vis 3,5\u00D725 (platines des chariots)', 4], ['Poign\u00E9e cuvette encastr\u00E9e \u00D835', 1], ['Tampon caoutchouc adh\u00E9sif', 1]],
+    note:'Deux chariots viss\u00E9s sur le chant du haut, \u00E0 8 cm des bords : la tige filet\u00E9e r\u00E8gle la hauteur et l\u2019aplomb (\u00B15 mm). Rainure de 6 \u00D7 10 mm sous la porte pour le guide au sol. Elle se gare devant le radiateur quand on l\u2019ouvre.' }));
+  const gxs = []; if (d.hasA) gxs.push(d.xa1 + 1.5); if (d.hasB) gxs.push(d.xb0 - 1.5);
+  if (gxs.length) add({ id:'guides', name:'Guides au sol ponctuels', step:9, meshes:gxs.flatMap(x => [
+      {s:[2.4, .3, 4.4], p:[x, .15, dz], m:'nylon'}, {s:[1.8, yb + .8 - .3, .5], p:[x, (.3 + yb + .8)/2, dz], m:'nylon'},
+      ...vis([x, .3, dz - 1.6], 'y', 1, 3, .17), ...vis([x, .3, dz + 1.6], 'y', 1, 3, .17) ]), ex:[0,-1,0],
+    hw:[['Guide au sol ponctuel (nylon)', gxs.length], ['Vis 3,5\u00D730', 2*gxs.length]], note:'Un plot en T (semelle de 4,4 cm, ailette de 5 mm qui entre de 8 mm dans la rainure) viss\u00E9 au sol de chaque c\u00F4t\u00E9 du radiateur, dans la rainure des portes. Chaque porte reste sur son plot, ouverte ou ferm\u00E9e : pas de rail au sol.' });
+
+  // plan de travail avec encoche
+  const s = new THREE.Shape(), z0 = .3, zb = .3 + d.fente, notch = d.slot1 - d.slot0 > 5;
+  s.moveTo(d.x0, z0);
+  if (notch) { s.lineTo(d.slot0, z0); s.lineTo(d.slot0, zb); s.lineTo(d.slot1, zb); s.lineTo(d.slot1, z0); }
+  s.lineTo(d.x1, z0); for (let x = d.x1; x > d.x0; x -= 2) s.lineTo(x, d.front(x)); s.lineTo(d.x0, d.front(d.x0)); s.lineTo(d.x0, z0);
+  const g = new THREE.ExtrudeGeometry(s, { depth:EPp, bevelEnabled:false, curveSegments:4 }); g.rotateX(Math.PI/2); g.translate(0, P.H, 0);
+  add({ id:'plan', name:'Plan de travail', step:7, meshes:[{geo:g, m: d.cp ? 'cpPlan' : 'oak'}], ex:[0,1,0], cut: d.cp ? {label:'Plan, couche (\u00D72 coll\u00E9es)', mat:'ply', dims:[d.planL+1, d.Dmax+1, 1.8], qty:2} : {label:'Plan de travail', mat:'oak', dims:[d.planL, d.Dmax, EPp]},
+    hw:[['Vis 4\u00D730 (fixation du plan)', 12]], note: `Profondeur ${fmt(P.D)} cm au creux, ${fmt(d.Dmax)} cm au sommet de la vague.` + (notch ? ` Encoche arri\u00E8re de ${fmt(d.slot1-d.slot0)} \u00D7 ${d.fente} cm au-dessus du radiateur.` : '') });
+  if (d.cp) { const pv = [];
+    for (let x = d.x0 + 8; x <= d.x1 - 8; x += 25) for (let z = 6; z <= d.front(x) - 6; z += 20) {
+      if (notch && x > d.slot0 - 3 && x < d.slot1 + 3 && z < d.fente + 4) continue; pv.push(...vis([x, yU, z], 'y', -1, 3)); }
+    add({ id:'planv', name:'Vis de collage des 2 couches du plan', step:7, meshes:pv, ex:[0,.6,0], hw:[['Vis 4\u00D730 t\u00EAte frais\u00E9e', NB(pv)]], note:'Viss\u00E9es depuis le dessous, tous les 25 \u00D7 20 cm, pendant que la colle s\u00E8che : elles servent de serre-joints. 30 mm dans 36 mm : elles ne ressortent pas.' }); }
+  if (d.hasA && d.hasB) { const yB = yU - 3, zB = zc0 + Dc - EP/2;
+    const bv = [ ...[yB - 1.5, yB + 1.5].flatMap(y => [...vis([d.xa1 - EP, y, zB], 'x', -1, 4), ...vis([d.xb0 + EP, y, zB], 'x', 1, 4)]),
+                 ...lin(d.xa1 + 12, d.xb0 - 12, 2).flatMap(x => equerre(x, yU, zc0 + Dc - EP, [0,0,-1])) ];
+    add({ id:'bandv', name:'Fixations du bandeau', step:7, meshes:bv, ex:[0,-1,0], hw:[['Vis 4\u00D740 t\u00EAte frais\u00E9e', 4], ['\u00C9querre d\u2019assemblage 20 mm', 2], ['Vis 3,5\u00D716', 4]], note:'2 vis de chaque c\u00F4t\u00E9, depuis l\u2019int\u00E9rieur de la joue et du caisson B, dans les tranches du bandeau. 2 \u00E9querres le relient au plan.' }); }
+  if (d.hasA && d.hasB) add({ id:'band', name:'Bandeau avant (au-dessus du radiateur)', step:7, meshes:[{s:[d.bandL-.2, 6, EP], p:[(d.xa1+d.xb0)/2, P.H-EPp-3, zc0+Dc-EP/2]}], ex:[0,-1,0], cut:{label:'Bandeau', mat:'ply'},
+    hw:[['Tourillon ou \u00E9querre (bandeau)', 4]], note:'Viss\u00E9 entre les deux caissons, sous le plan. Laisse tout le dessous ouvert.' });
+  if (notch) {
+    const gw = d.slot1 - d.slot0 + 4, gd = d.fente + 2;
+    add({ id:'grille', name:'T\u00F4le perfor\u00E9e de ventilation', step:8, meshes:[{s:[gw, .25, gd], p:[(d.slot0+d.slot1)/2, P.H+.13, .3+gd/2], m:'grille'}], ex:[0,1,0],
+      hw:[[`T\u00F4le alu perfor\u00E9e ${Math.round(gw)} \u00D7 ${Math.round(gd)} cm`, 1]], note:'Viss\u00E9e sur le plan, en d\u00E9bord de 2 cm autour de l\u2019encoche.' });
+    const gv = [d.slot0 - 1, (d.slot0 + d.slot1)/2, d.slot1 + 1].flatMap(x => [.3 + .8, .3 + gd - .8].flatMap(z => vis([x, P.H + .25, z], 'y', 1, 1.6, .15)));
+    add({ id:'grillev', name:'Vis de la t\u00F4le perfor\u00E9e', step:8, meshes:gv, ex:[0,1.5,0], hw:[['Vis inox t\u00EAte bomb\u00E9e 3\u00D716', NB(gv)]], note:'Vis inox \u00E0 t\u00EAte bomb\u00E9e, noires pour l\u2019effet atelier.' });
+  }
+  const gx = [d.p2sX]; if (d.hasB) gx.push(d.laserX);
+  add({ id:'pc', name:'Passe-c\u00E2bles \u00D860', step:8, meshes:gx.map(x => ({cyl:[3.2, .5], p:[x, P.H+.25, d.fente+5], m:'dark'})), ex:[0,1,0], hw:[['Passe-c\u00E2ble \u00D860', gx.length]], note:'Perc\u00E9s \u00E0 la scie cloche derri\u00E8re chaque imprimante.' });
+
+  // imprimantes
+  const pz = d.minFront(d.p2sX, d.p2s.w) - 4 - d.p2s.d/2;
+  const lz = d.minFront(d.laserX, d.laser.w) - 4;
+  add({ id:'p2s', name:'Bambu Lab P2S', step:10, kind:'printer', meshes:[
+      {s:[d.p2s.w, d.p2s.h, d.p2s.d], p:[d.p2sX, P.H+d.p2s.h/2, pz], m:'silver'},
+      {s:[d.p2s.w-6, d.p2s.h-12, .6], p:[d.p2sX, P.H+d.p2s.h/2-1, pz+d.p2s.d/2+.3], m:'glass2'},
+      {s:[d.p2s.w-2, 4, d.p2s.d-2], p:[d.p2sX, P.H+d.p2s.h+2, pz], m:'dark'},
+      {s:[8, 5, .6], p:[d.p2sX+12, P.H+d.p2s.h-4, pz+d.p2s.d/2+.4], m:'screen'} ], ex:[0,1,0], note:'Dimensions approximatives (\u2248 39 \u00D7 41 \u00D7 48 cm). \u00C0 v\u00E9rifier sur la fiche technique.' });
+  if (d.hasB) add({ id:'laser', name:'Imprimante laser', step:10, kind:'printer', meshes:[
+      {s:[d.laser.w, d.laser.h, d.laser.d], p:[d.laserX, P.H+d.laser.h/2, lz-d.laser.d/2], m:'white'},
+      {s:[d.laser.w-8, 2, .6], p:[d.laserX, P.H+8, lz+.3], m:'dark'} ], ex:[0,1,0], note:'Dimensions approximatives (\u2248 41 \u00D7 40 \u00D7 32 cm).' });
+  return parts;
+}
+
+/* ---------- Liste de d\u00E9bit ---------- */
+const MATS = { ply:'CP bouleau 18 mm', back:'CP 8 mm', oak:'Plan ch\u00EAne 38 mm', wood:'Tasseau pin rabot\u00E9' };
+function cutList(parts){
+  const map = new Map();
+  for (const p of parts) { if (!p.cut) continue;
+    const dims = p.cut.dims || [...p.meshes[0].s].sort((a,b)=>b-a);
+    const key = [p.cut.mat, p.cut.label, ...dims.map(mm)].join('|');
+    if (!map.has(key)) map.set(key, { mat:p.cut.mat, label:p.cut.label, dims, qty:0, tags:new Set(), parts:[] });
+    const e = map.get(key); e.qty += (p.cut.qty || 1); e.parts.push(p); const t = p.id[0]; if (t==='A'||t==='B') e.tags.add(t);
+  }
+  const order = { oak:0, ply:1, back:2, wood:3 };
+  const rows = [...map.values()].sort((a,b) => order[a.mat]-order[b.mat] || b.dims[0]*b.dims[1] - a.dims[0]*a.dims[1]);
+  rows.forEach((r,i) => { r.ref = 'R' + (i+1); r.parts.forEach(p => p.ref = r.ref); });
+  return rows;
+}
+function hwList(parts){
+  const m = new Map();
+  parts.forEach(p => (p.hw||[]).forEach(([n,q]) => m.set(n, (m.get(n)||0) + q)));
+  return [...m.entries()];
+}
+
+/* ---------- V\u00E9rifications ---------- */
+function checks(P, d){
+  const c = [];
+  const push = (st, t, x) => c.push({ st, t, x });
+  const cl = d.clear;
+  push(cl >= 15 ? 'ok' : cl >= 10 ? 'warn' : 'bad', `Air au-dessus du radiateur : ${fmt(cl)} cm`,
+    'Entre le haut du radiateur et le dessous du plan. Vise 15 cm minimum, et v\u00E9rifie la notice du radiateur. L\u2019encoche avec grille laisse sortir l\u2019air chaud.');
+  push(P.jeuRad >= 5 ? 'ok' : 'warn', `Jeu lat\u00E9ral du radiateur : ${fmt(P.jeuRad)} cm de chaque c\u00F4t\u00E9`, 'Laisse au moins 5 cm entre le radiateur et les caissons.');
+  const m = P.fenAllege - P.H;
+  push(m >= 3 ? 'ok' : 'bad', `Plan sous la fen\u00EAtre : ${fmt(m)} cm de marge`, 'La fen\u00EAtre s\u2019ouvre vers l\u2019int\u00E9rieur : le plan doit rester sous l\u2019all\u00E8ge.');
+  const winHit = (x, w, h) => (x + w/2 > P.fenX && x - w/2 < P.fenX + P.fenW && P.H + h > P.fenAllege);
+  if (d.hasB) push(winHit(d.laserX, d.laser.w, d.laser.h) ? 'warn' : 'ok', 'Imprimante laser et battant de fen\u00EAtre',
+    winHit(d.laserX, d.laser.w, d.laser.h) ? 'L\u2019imprimante d\u00E9passe devant la fen\u00EAtre : le battant droit risque de la toucher \u00E0 l\u2019ouverture.' : 'L\u2019imprimante laser est hors de la course du battant.');
+  push(winHit(d.p2sX, d.p2s.w, d.p2s.h) ? 'warn' : 'ok', 'P2S et battant de fen\u00EAtre', winHit(d.p2sX, d.p2s.w, d.p2s.h) ? 'La P2S d\u00E9passe devant la fen\u00EAtre.' : 'La P2S est hors de la course du battant.');
+  push(!d.hasA ? 'bad' : d.WA >= d.p2s.w + 4 ? 'ok' : 'warn', `Zone gauche : ${fmt(d.WA)} cm de large`, `La P2S fait environ ${d.p2s.w} cm de large. Caisson roulant : ${fmt(d.mob.w)} cm.`);
+  const cornerHidden = Math.min(P.D, P.coulL/2);
+  push('info', 'Angle de la biblioth\u00E8que', `Le plan couvre les ${fmt(cornerHidden)} premiers cm de la porte coulissante c\u00F4t\u00E9 mur. On y acc\u00E8de en tirant le caisson roulant (clique-glisse la porte gauche puis le caisson).`);
+  push(!d.hasB ? 'bad' : d.WB >= d.laser.w + 2 ? 'ok' : 'warn', `Caisson B : ${fmt(d.WB)} cm de large`, `L\u2019imprimante laser fait environ ${d.laser.w} cm de large.`);
+  push(d.planL <= 300 ? 'ok' : 'warn', `Plan de travail : ${fmt(d.planL)} cm`, d.planL <= 300 ? 'Tient dans un plan standard de 300 cm.' : 'Plus long que les plans standard (300 cm) : pr\u00E9voir une jonction sur un caisson.');
+  push(P.socle >= P.plintheH + 1 ? 'ok' : 'warn', 'Plinthes murales', P.socle >= P.plintheH + 1 ? 'Le socle est plus haut que les plinthes : les caissons passent au-dessus sans entaille.' : 'Le socle est plus bas que les plinthes : entaille l\u2019arri\u00E8re des c\u00F4t\u00E9s ou d\u00E9monte la plinthe.');
+  const deskEnd = d.deskZ + P.bureauW, swingZ = P.Pr - P.porteW, doorOverDesk = (P.L - P.porteX) > (P.L - P.bureauD) && (P.L - P.porteX - P.porteW) < P.L;
+  const free = swingZ - deskEnd;
+  push(!doorOverDesk ? 'ok' : free >= 5 ? 'ok' : free >= 0 ? 'warn' : 'bad', `Porte d\u2019entr\u00E9e et bout du bureau : ${fmt(free)} cm`,
+    free >= 0 ? `Le bureau glisse de ${fmt(d.deskZ)} cm vers l\u2019entr\u00E9e et reste hors du d\u00E9battement de la porte (zone bleue au sol).` : `Une fois d\u00E9cal\u00E9 de ${fmt(d.deskZ)} cm, le bureau entre dans le d\u00E9battement de la porte : elle ne s\u2019ouvrira plus en grand. Raccourcis ou supprime le caisson B, ou prends un bureau plus court.`);
+  if (d.outletIn === 'A') push('info', 'Prise murale derri\u00E8re le caisson roulant', 'Il reste 6 cm entre le dos du caisson et le mur : utilise une fiche coud\u00E9e ou une multiprise extra-plate.');
+  if (d.outletIn === 'B') push('info', 'Prise murale derri\u00E8re le caisson B', 'D\u00E9coupe le dos du caisson pour garder l\u2019acc\u00E8s.');
+  push(Math.abs(P.H - P.etagH) < .5 ? 'ok' : 'info', 'Alignement avec l\u2019\u00E9tag\u00E8re', Math.abs(P.H - P.etagH) < .5 ? 'Le plan est \u00E0 la hauteur du meuble bas de l\u2019\u00E9tag\u00E8re.' : `Le plan est ${P.H > P.etagH ? 'plus haut' : 'plus bas'} de ${fmt(Math.abs(P.H-P.etagH))} cm que le meuble bas de l\u2019\u00E9tag\u00E8re.`);
+  if (d.hasA) push(d.doorShift >= d.mob.x1 - d.x0 ? 'ok' : 'warn', `Porte gauche : d\u00E9gage ${fmt(Math.min(d.WA, d.doorShift))} cm sur ${fmt(d.WA)}`,
+    d.doorShift >= d.mob.x1 - d.x0 ? 'Gar\u00E9e devant le radiateur, elle lib\u00E8re assez de place pour sortir le caisson roulant.' : 'La zone du radiateur est trop \u00E9troite pour garer la porte : le caisson roulant ne sortira pas en entier.');
+  if (d.hasB) push('info', `Porte droite : ouverture de ${fmt(Math.min(d.WB, d.doorShift))} cm sur ${fmt(d.WB)}`, 'Un seul rail : la porte droite recule jusqu\u2019\u00E0 la porte gauche ferm\u00E9e. L\u2019ouverture se trouve sous le bout du bureau.');
+  push('info', 'Porte gar\u00E9e devant le radiateur', 'Pas de probl\u00E8me pour quelques minutes, mais referme quand le radiateur chauffe.');
+  push('info', `Bureau \u00E0 ${fmt(P.H)} cm`, `Au niveau du plan, soit ${fmt(P.H - P.bureauH)} cm plus haut qu\u2019aujourd\u2019hui. Pour travailler assis, baisse-le : rien ne coince, les portes coulissent derri\u00E8re.`);
+  push(d.Dmax <= 65 ? 'ok' : 'warn', `Plan : ${fmt(d.Dmax)} cm au plus profond`, d.Dmax <= 65 ? 'Tient dans un plan de cuisine standard de 65 cm de profondeur.' : 'Plus profond que les plans standard (65 cm) : il faudra un panneau plus large ou un plan sur mesure.');
+  if (P.vagueG > 0) { const ov = d.Dmax - d.zC; push(ov <= 20 ? 'ok' : 'warn', `Porte-\u00E0-faux de la vague : ${fmt(ov)} cm`, ov <= 20 ? (d.cp ? 'Le contreplaqu\u00E9 36 mm coll\u00E9 supporte \u00E7a' : 'Le ch\u00EAne de 38 mm supporte \u00E7a') + ' sans souci, et la P2S reste en majorit\u00E9 au-dessus du caisson.' : 'Plus de 20 cm sans appui : ajoute une console sous la vague.'); }
+  if (d.modFail) push('bad', 'Aucun module ne rentre \u00E0 droite', `Il n\u2019y a que ${fmt(d.WB)} cm entre le radiateur et le mur. Choisis \u00AB Fait maison \u00BB dans Mesures.`);
+  if (d.modB) {
+    push(d.modB.z0 >= 2 ? 'ok' : 'bad', `Modules ${d.modB.name} : ${d.modB.list.join(' + ')} cm`, d.modB.z0 >= 2 ? `Il reste ${fmt(d.modB.z0)} cm derri\u00E8re les modules pour les c\u00E2bles.` : 'Le plan n\u2019est pas assez profond pour ces modules plus le rail : augmente la profondeur du plan.');
+    push('info', `Hauteur du plan : ${fmt(P.H)} cm`, `Impos\u00E9e par les modules (${fmt(d.modB.leg)} cm de pieds + ${fmt(d.modB.h)} cm de caisson + 3,8 cm de plan).`);
+  }
+  if (d.hasB) { const lzD = d.minFront(d.laserX, d.laser.w); push(lzD >= d.laser.d + 3 ? 'ok' : 'warn', `Place pour la laser : ${fmt(lzD)} cm de profondeur`, lzD >= d.laser.d + 3 ? `Assez pour ses ${d.laser.d} cm.` : `Juste pour ses ${d.laser.d} cm : elle touchera presque le mur.`); }
+  push('info', 'Rideau', 'Il passe au-dessus de la P2S : il faudra le raccourcir au niveau du plan ou le nouer.');
+  return c;
+}
+
+/* ---------- Three.js ---------- */
+const vp = document.getElementById('vp'), canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, 1, 4000);
+const controls = new OrbitControls(camera, canvas);
+controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
+controls.enableDamping = true; controls.dampingFactor = .08; controls.maxPolarAngle = Math.PI*.495;
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb59e86, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left:-260, right:260, top:260, bottom:-260, near:10, far:1200 }); sun.shadow.bias = -.0008;
+scene.add(sun, sun.target);
+
+function canvasTex(w, h, draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }
+let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+const oakTex = canvasTex(512, 256, (g,w,h) => { g.fillStyle = '#c89a64'; g.fillRect(0,0,w,h);
+  for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(${110+rnd()*40|0},${70+rnd()*20|0},35,${.08+rnd()*.14})`; g.lineWidth = .6 + rnd()*1.6; g.beginPath();
+    let y = rnd()*h; g.moveTo(0,y); for (let x = 0; x <= w; x += 32) { y += (rnd()-.5)*3; g.lineTo(x,y); } g.stroke(); } });
+oakTex.repeat.set(1/110, 1/40);
+const birchTex = canvasTex(512, 256, (g,w,h) => { g.fillStyle = '#e8d2a8'; g.fillRect(0,0,w,h);
+  for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(${170+rnd()*30|0},${130+rnd()*20|0},80,${.06+rnd()*.1})`; g.lineWidth = 2 + rnd()*6; g.beginPath();
+    let y = rnd()*h; g.moveTo(0,y); for (let x = 0; x <= w; x += 48) { y += (rnd()-.5)*10; g.lineTo(x,y); } g.stroke(); } });
+birchTex.repeat.set(1/120, 1/60);
+// chant : 2 \u00D7 13 plis, joint de colle au milieu
+const plyEdgeTex = canvasTex(32, 520, (g,w,h) => { const n = 26, ph = h/n;
+  for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? '#c9a56f' : '#ecd6ad'; g.fillRect(0, i*ph, w, ph); }
+  g.fillStyle = '#8a6a3e'; g.fillRect(0, h/2-3, w, 6); g.fillRect(0, 0, w, 3); g.fillRect(0, h-3, w, 3); });
+plyEdgeTex.repeat.set(1/40, 1/3.6); plyEdgeTex.offset.set(0, 1/3.6 * 2.6);
+const floorTex = canvasTex(512, 512, (g,w,h) => { const n = 8, ph = h/n;
+  for (let r = 0; r < n; r++) { let x = -rnd()*200; while (x < w) { const L = 140 + rnd()*200; const v = rnd();
+    g.fillStyle = `rgb(${170+v*30|0},${118+v*24|0},${72+v*18|0})`; g.fillRect(x, r*ph, L-2, ph-2); g.fillStyle = 'rgba(80,50,25,.35)'; g.fillRect(x+L-2, r*ph, 2, ph); x += L; }
+    g.fillStyle = 'rgba(80,50,25,.35)'; g.fillRect(0, r*ph+ph-2, w, 2); } });
+const perfTex = canvasTex(64, 64, (g,w,h) => { g.fillStyle = '#9aa1a7'; g.fillRect(0,0,w,h); g.fillStyle = '#2a2e33';
+  for (let y = 4; y < h; y += 8) for (let x = (y/8%2)*4+4; x < w; x += 8) { g.beginPath(); g.arc(x,y,2.4,0,7); g.fill(); } });
+perfTex.repeat.set(10, 1.5);
+
+const std = (color, o={}) => new THREE.MeshStandardMaterial({ color, roughness:.8, metalness:0, ...o });
+const M = { cpPlan:[std(0xffffff, {map:birchTex, roughness:.7}), std(0xffffff, {map:plyEdgeTex, roughness:.75})], ply:std(0xe6cfa6), back:std(0xd7bf97), door:std(0xdcb98a), oak:std(0xffffff, {map:oakTex, roughness:.65}),
+  foot:std(0x3b3b3b), metal:std(0x9aa0a6, {metalness:.6, roughness:.4}), grille:std(0xffffff, {map:perfTex, metalness:.5, roughness:.45}),
+  wood:std(0xead6ad), shelfIn:std(0xa8743f), arc:new THREE.MeshBasicMaterial({ color:0x2f7fc0, transparent:true, opacity:.18, side:THREE.DoubleSide, depthWrite:false }),
+  module:std(0xf3f3ef), screw:std(0x8d9399, {metalness:.7, roughness:.35}), screwHead:std(0x3a3d41, {metalness:.6, roughness:.4}),
+  plug:std(0xc9c3b4), alu:std(0xc4c9ce, {metalness:.55, roughness:.35}), rubber:std(0x2b2b2b, {roughness:.95}), nylon:std(0xece9e0, {roughness:.6}), dark:std(0x24272b), silver:std(0xc9cdd1, {metalness:.35, roughness:.45}), white:std(0xf4f4f1), screen:std(0x2d6f9e, {emissive:0x1a4a70, emissiveIntensity:.6}),
+  glass2:std(0x1c2228, {roughness:.2, metalness:.3}),
+  wall:std(0xf0efeb), floor:std(0xffffff, {map:floorTex, roughness:.7}), shelf:std(0xc68b52), frame:std(0xfafaf8),
+  glass:new THREE.MeshStandardMaterial({ color:0xbcd8ea, transparent:true, opacity:.3, roughness:.1 }),
+  curtain:std(0x16707e), red:std(0xd01f4c), desk:std(0xf1f1ec), black:std(0x232529), rad:std(0xf6f6f3), line:std(0xd42a2a, {emissive:0xa01010, emissiveIntensity:.5}) };
+const lineMat = new THREE.LineBasicMaterial({ color:0x2b2218, transparent:true, opacity:.4 });
+const ghostMat = new THREE.MeshStandardMaterial({ color:0x6f9cc0, transparent:true, opacity:.1, depthWrite:false });
+const ghostLine = new THREE.LineBasicMaterial({ color:0x5b8bb5, transparent:true, opacity:.28 });
+const hiCache = new Map(), selCache = new Map();
+const variant = (cache, m, col, k) => { if (Array.isArray(m)) return m.map(x => variant(cache, x, col, k)); if (!cache.has(m)) { const c = m.clone(); c.emissive = new THREE.Color(col); c.emissiveIntensity = k; cache.set(m, c); } return cache.get(m); };
+
+function box(s, p, mat, parent, opt={}){ const m = new THREE.Mesh(new THREE.BoxGeometry(...s), mat); m.position.set(...p);
+  m.castShadow = opt.cast !== false; m.receiveShadow = true; parent.add(m); return m; }
+
+const roomG = new THREE.Group(), wallsG = new THREE.Group(), furnG = new THREE.Group();
+scene.add(roomG, furnG); roomG.add(wallsG);
+let parts = [], R = {}, D = derive(P), step = STEPS.length-1, explode = 0, sel = null, animT0 = 0;
+let showGhost = true, showDoors = true, showWalls = true, iso = false;
+const isoG = new THREE.Group(); isoG.visible = false; scene.add(isoG);
+// \u00E9l\u00E9ments mobiles : v = position actuelle (0 ferm\u00E9 \u2192 1 ouvert), t = cible
+const S = { sL:{v:0,t:0}, sR:{v:0,t:0}, cM:{v:0,t:0}, bS:{v:0,t:0}, dA:{v:0,t:0}, last:'sL' };
+const EL = { sL:'la porte coulissante gauche', sR:'la porte coulissante droite', cM:'le caisson roulant', bS:'la porte de la biblioth\u00E8que', dA:'la porte d\u2019entr\u00E9e' };
+
+function clear(g){ while (g.children.length) { const c = g.children.pop(); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } }
+
+function buildRoom(){
+  clear(roomG); wallsG.clear?.(); roomG.add(wallsG); while (wallsG.children.length) wallsG.remove(wallsG.children[0]);
+  const { L, Pr, Hp } = P;
+  const plane = (w, h, mat, pos, rot, parent) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(...pos); if (rot) m.rotation.set(...rot); m.receiveShadow = true; parent.add(m); return m; };
+  plane(L, Pr, M.floor, [L/2, 0, Pr/2], [-Math.PI/2, 0, 0], roomG); floorTex.repeat.set(L/130, Pr/130);
+  const fx0 = P.fenX, fx1 = P.fenX + P.fenW, fy0 = P.fenAllege, fy1 = P.fenAllege + P.fenH;
+  const bw = (x0, x1, y0, y1) => { if (x1 > x0 && y1 > y0) plane(x1-x0, y1-y0, M.wall, [(x0+x1)/2, (y0+y1)/2, 0], null, wallsG); };
+  bw(0, fx0, 0, Hp); bw(fx1, L, 0, Hp); bw(fx0, fx1, 0, fy0); bw(fx0, fx1, fy1, Hp);
+  plane(Pr, Hp, M.wall, [0, Hp/2, Pr/2], [0, Math.PI/2, 0], wallsG); plane(Pr, Hp, M.wall, [L, Hp/2, Pr/2], [0, -Math.PI/2, 0], wallsG);
+  // embrasure + fen\u00EAtre
+  const rv = 22;
+  plane(rv, P.fenH, M.wall, [fx0, (fy0+fy1)/2, -rv/2], [0, Math.PI/2, 0], wallsG); plane(rv, P.fenH, M.wall, [fx1, (fy0+fy1)/2, -rv/2], [0, -Math.PI/2, 0], wallsG);
+  plane(P.fenW, rv, M.wall, [(fx0+fx1)/2, fy1, -rv/2], [Math.PI/2, 0, 0], wallsG);
+  box([P.fenW, 1.5, rv+2], [(fx0+fx1)/2, fy0-.75, -rv/2+1], M.frame, wallsG);
+  const zf = -12, fw = 6;
+  box([P.fenW, fw, 6], [(fx0+fx1)/2, fy0+fw/2, zf], M.frame, wallsG); box([P.fenW, fw, 6], [(fx0+fx1)/2, fy1-fw/2, zf], M.frame, wallsG);
+  box([fw, P.fenH, 6], [fx0+fw/2, (fy0+fy1)/2, zf], M.frame, wallsG); box([fw, P.fenH, 6], [fx1-fw/2, (fy0+fy1)/2, zf], M.frame, wallsG);
+  box([9, P.fenH, 6], [(fx0+fx1)/2, (fy0+fy1)/2, zf], M.frame, wallsG);
+  const gl = new THREE.Mesh(new THREE.PlaneGeometry(P.fenW, P.fenH), M.glass); gl.position.set((fx0+fx1)/2, (fy0+fy1)/2, zf-1); wallsG.add(gl);
+  // plinthes murales
+  box([L, P.plintheH, P.plinthe], [L/2, P.plintheH/2, P.plinthe/2], M.frame, roomG, {cast:false});
+  if (Pr - P.etagL > 1) box([P.plinthe, P.plintheH, Pr-P.etagL], [P.plinthe/2, P.plintheH/2, P.etagL+(Pr-P.etagL)/2], M.frame, roomG, {cast:false});
+  // mur de l'entr\u00E9e (visible seulement de l'int\u00E9rieur) + porte
+  const dx0 = L - P.porteX - P.porteW, dx1 = L - P.porteX, dH = 204;
+  const fw2 = (x0, x1, y0, y1) => { if (x1 > x0 && y1 > y0) plane(x1-x0, y1-y0, M.wall, [(x0+x1)/2, (y0+y1)/2, Pr], [0, Math.PI, 0], wallsG); };
+  fw2(0, dx0, 0, Hp); fw2(dx1, L, 0, Hp); fw2(dx0, dx1, dH, Hp);
+  R.door = new THREE.Group(); R.door.position.set(dx1, 0, Pr-2); wallsG.add(R.door); R.doorHinge = { x:dx1, z:Pr-2 };
+  R.doorLeaf = box([P.porteW, dH, 3.8], [-P.porteW/2, dH/2, 0], M.frame, R.door); R.doorLeaf.userData.drag = 'dA';
+  const hd = box([12, 2, 3], [-P.porteW+8, 102, -2.4], M.metal, R.door, {cast:false}); hd.userData.drag = 'dA';
+  const arc = new THREE.Mesh(new THREE.CircleGeometry(P.porteW, 32, Math.PI/2, Math.PI/2), M.arc); arc.rotation.x = -Math.PI/2; arc.position.set(dx1, .3, Pr); roomG.add(arc);
+  box([P.plinthe, P.plintheH, Pr], [L-P.plinthe/2, P.plintheH/2, Pr/2], M.frame, roomG, {cast:false});
+  // \u00E9tag\u00E8re de gauche (le long du mur gauche)
+  const sh = new THREE.Group(); roomG.add(sh);
+  const bD = P.etag - 4, cl = Math.min(P.coulL, P.etagL);
+  box([bD, P.etagH-2.5, P.etagL], [bD/2, (P.etagH-2.5)/2, P.etagL/2], M.shelfIn, sh);          // corps du meuble bas
+  box([P.etag, 2.5, P.etagL], [P.etag/2, P.etagH-1.25, P.etagL/2], M.shelf, sh);                // dessus
+  box([P.etag, 6, P.etagL], [P.etag/2, 3, P.etagL/2], M.shelf, sh);                             // socle
+  for (let z = cl + 1; z < P.etagL - 5; z += 75) box([P.etag, P.etagH-9, 1.8], [P.etag/2, (P.etagH-9)/2+6, z], M.shelf, sh);
+  if (P.etagL - cl > 10) box([P.etag-1, 1.8, P.etagL-cl], [P.etag/2, P.etagH/2, cl+(P.etagL-cl)/2], M.shelf, sh);
+  // portes coulissantes : panneau d'angle (rail ext\u00E9rieur) + panneau int\u00E9rieur
+  const pw = cl/2 + 1, ph = P.etagH - 10;
+  const inner = box([1.6, ph, pw], [P.etag-3, 6+ph/2, cl-pw/2], M.door, sh);
+  box([1, 18, 1.6], [P.etag-1.9, 6+ph/2, cl-pw+5], M.metal, sh, {cast:false});
+  R.slide = new THREE.Group(); sh.add(R.slide); R.shelf = sh;
+  box([1.6, ph, pw], [P.etag-1.1, 6+ph/2, pw/2], M.door, R.slide);
+  box([1, 18, 1.6], [P.etag-.1, 6+ph/2, pw-5], M.metal, R.slide, {cast:false});
+  R.slideMax = cl - pw - 1;
+  // partie haute sur toute la longueur
+  const uD = 30, uH = Math.min(232, P.Hp-5);
+  for (let z = .9; z < P.etagL; z += 80) box([uD, uH-P.etagH, 1.8], [uD/2, (uH+P.etagH)/2, Math.min(z, P.etagL-.9)], M.shelf, sh);
+  box([uD, uH-P.etagH, 1.8], [uD/2, (uH+P.etagH)/2, P.etagL-.9], M.shelf, sh);
+  for (let y = P.etagH + 36; y <= uH; y += 36) box([uD, 1.8, P.etagL], [uD/2, Math.min(y, uH-.9), P.etagL/2], M.shelf, sh);
+  // radiateur
+  const n = Math.max(3, Math.round(P.radW/7)), fwid = P.radW/n;
+  for (let i = 0; i < n; i++) box([fwid-.7, P.radH, P.radEp-3], [P.radX+fwid*(i+.5), P.radBas+P.radH/2, 3+(P.radEp-3)/2], M.rad, roomG);
+  box([P.radW, 1, P.radEp-3], [P.radX+P.radW/2, P.radBas+P.radH+.5, 3+(P.radEp-3)/2], M.dark, roomG);
+  // prise
+  box([8, 8, 1.5], [P.priseX, P.priseY, .75], M.white, roomG);
+  // rideau
+  const cg = new THREE.Group(); roomG.add(cg); R.curtain = [];
+  for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 1, 12), M.curtain); m.castShadow = true;
+    m.position.set(P.fenX-32+i*5, 0, 9 + (i%2)*3); cg.add(m); R.curtain.push(m); }
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(.8, .8, P.fenW+70, 8), M.dark); rod.rotation.z = Math.PI/2; rod.position.set(P.fenX+P.fenW/2-10, P.fenAllege+P.fenH+18, 10); cg.add(rod);
+  // bureau
+  R.desk = new THREE.Group(); roomG.add(R.desk); R.deskH = null;
+  R.makeDesk = bh => { while (R.desk.children.length) { const c = R.desk.children.pop(); c.geometry?.dispose(); }
+  const bw2 = P.bureauW, bd = P.bureauD;
+  // bureau contre le mur de droite : longueur le long du mur (z), profondeur vers la pi\u00E8ce (x)
+  box([bd, 2.5, bw2], [bd/2, bh-1.25, bw2/2], M.desk, R.desk);
+  [14, bw2-14].forEach(z => { box([5, bh-5, 7], [bd/2, (bh-5)/2+2.5, z], M.desk, R.desk); box([bd-6, 3, 7], [bd/2, 1.5, z], M.desk, R.desk); });
+  box([4, 26, 4], [bd-10, bh+13, bw2*.55], M.black, R.desk); box([2.5, 37, 62], [bd-12, bh+32, bw2*.55], M.black, R.desk);
+  box([14, 2, 44], [bd-38, bh+1, bw2*.55], M.white, R.desk); };
+  R.desk.position.x = P.L - P.bureauD - .5;
+  // chaise
+  R.chair = new THREE.Group(); roomG.add(R.chair);
+  box([58, 3, 6], [0, 6, 0], M.black, R.chair); box([6, 3, 58], [0, 6, 0], M.black, R.chair);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 38, 10), M.black); pole.position.y = 26; R.chair.add(pole);
+  box([50, 8, 48], [0, 48, 0], M.black, R.chair); box([46, 62, 5], [0, 86, 24], M.black, R.chair); box([28, 14, 5], [0, 124, 26], M.black, R.chair); R.chair.rotation.y = -Math.PI/2;
+  // fauteuil rouge
+  R.arm = new THREE.Group(); roomG.add(R.arm);
+  const seat = new THREE.Mesh(new THREE.CylinderGeometry(38, 26, 16, 24), M.red); seat.position.y = 46; seat.rotation.x = .45; seat.castShadow = true; R.arm.add(seat);
+  box([3, 44, 3], [-24, 22, 0], M.black, R.arm); box([3, 44, 3], [24, 22, 0], M.black, R.arm); box([52, 3, 3], [0, 2, 18], M.black, R.arm);
+  R.arm.position.set((d0 => d0)(P.etag + (P.radX - P.etag)/2), 0, 42);
+  // ligne de niveau
+  R.level = new THREE.Group(); roomG.add(R.level);
+  box([D.planL, .5, .3], [(D.x0+D.x1)/2, P.H-D.EPp, .2], M.line, R.level, {cast:false});
+  [D.xa1, D.xb0].forEach(x => box([.4, 34, .3], [x, P.H-D.EPp-17, .2], M.line, R.level, {cast:false}));
+  // lumi\u00E8re
+  sun.position.set(P.L*.25, 330, P.Pr*1.1); sun.target.position.set(P.L/2, 40, 40);
+}
+
+function buildFurniture(){
+  clear(furnG); hiCache.clear(); selCache.clear();
+  parts = buildParts(P, D); cutList(parts);
+  for (const p of parts) {
+    const g = new THREE.Group(); g.userData.part = p; p.g = g; p.mm = [];
+    for (const s of p.meshes) {
+      let geo = s.geo || (s.cyl ? new THREE.CylinderGeometry(s.cyl[0], s.cyl[0], s.cyl[1], s.seg || 18) : new THREE.BoxGeometry(...s.s));
+      const mesh = new THREE.Mesh(geo, M[s.m]); if (s.p) mesh.position.set(...s.p); if (s.rx) mesh.rotation.x = s.rx; if (s.rz) mesh.rotation.z = s.rz;
+      mesh.castShadow = mesh.receiveShadow = true; mesh.userData.part = p; mesh.userData.base = M[s.m];
+      const ln = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), lineMat); mesh.add(ln); mesh.userData.line = ln; if (s.m === 'screw' || s.m === 'screwHead' || s.seg) ln.visible = false;
+      mesh.userData.p0 = mesh.position.clone(); if (s.exd) { mesh.userData.exd = new THREE.Vector3(...s.exd); p.hasExd = true; } if (s.m === 'screw' || s.m === 'screwHead') mesh.castShadow = false; g.add(mesh); p.mm.push(mesh);
+      p.drag = p.slide > 0 ? 'sL' : p.slide < 0 ? 'sR' : p.mobile ? 'cM' : null;
+    }
+    const ps = p.mm.filter((m, i) => p.meshes[i].p).map(m => m.userData.p0);
+    p.c = ps.length > 1 && !p.hasExd ? ps.reduce((a, v) => a.add(v), new THREE.Vector3()).divideScalar(ps.length) : null;
+    furnG.add(g);
+  }
+  // sol de la vue \u00AB meuble seul \u00BB
+  while (isoG.children.length) isoG.remove(isoG.children[0]);
+  const gw = Math.ceil((D.x1 - D.x0 + 160)/20)*20, grid = new THREE.GridHelper(gw, gw/10, 0x8a96a0, 0xb9c2c9);
+  grid.position.set((D.x0 + D.x1)/2, 0, D.Dmax/2); grid.material.transparent = true; grid.material.opacity = .5; isoG.add(grid);
+}
+
+function applyStep(){
+  const s = step;
+  R.desk.position.z = s === 0 ? .5 : D.deskZ;
+  const dh = s === 0 ? P.bureauH : P.H; if (R.deskH !== dh) { R.makeDesk(dh); R.deskH = dh; }
+  R.chair.position.set(P.L - P.bureauD - 28, 0, R.desk.position.z + P.bureauW*.55);
+  R.chair.visible = !fps;
+  R.arm.visible = s === 0;
+  R.level.visible = s >= 1 && s <= 6;
+  const bottom = s >= 7 ? P.H + .4 : 1, top = P.fenAllege + P.fenH + 18, len = top - bottom;
+  R.curtain.forEach(m => { m.scale.y = len; m.position.y = bottom + len/2; });
+  wallsG.visible = showWalls; roomG.visible = !iso; isoG.visible = iso;
+  updateVisuals();
+}
+function updateVisuals(){
+  for (const p of parts) {
+    const future = p.step > step, hidden = (p.kind==='door' && !showDoors) || (iso && p.kind==='printer');
+    p.g.visible = !hidden && (!future || showGhost);
+    for (const m of p.mm) {
+      if (future) { m.material = ghostMat; m.userData.line.material = ghostLine; m.castShadow = false; continue; }
+      m.castShadow = true; m.userData.line.material = lineMat;
+      const b = m.userData.base;
+      m.material = sel === p ? variant(selCache, b, 0xff8a00, .55) : (p.step === step && step > 0 ? variant(hiCache, b, 0x2f7fc0, .35) : b);
+    }
+  }
+}
+
+/* ---------- cam\u00E9ra ---------- */
+const VIEWS = {
+  face: () => ({ pos:[P.L/2, 125, P.Pr+60], tgt:[P.L/2, 85, 20] }),
+  tq:   () => ({ pos:[P.L+110, 250, P.Pr+150], tgt:[P.L*.45, 70, 30] }),
+  top:  () => ({ pos:[P.L/2, 470, 150], tgt:[P.L/2, 0, 70] }),
+  entree: () => ({ pos:[P.L*.55, 165, 12], tgt:[P.L*.45, 60, P.Pr*.85] }),
+  iso: () => { const cx = (D.x0 + D.x1)/2; return { pos:[cx + 200, 240, D.Dmax + 330], tgt:[cx, P.H*.6, D.Dmax*.4] }; },
+  angle: () => ({ pos:[P.etag+70, 150, 210], tgt:[P.etag+15, 40, 30] }) };
+let camAnim = null;
+function goView(name, instant){ const v = VIEWS[name]();
+  if (instant) { camera.position.set(...v.pos); controls.target.set(...v.tgt); controls.update(); return; }
+  camAnim = { t0:performance.now(), p0:camera.position.clone(), t0v:controls.target.clone(), p1:new THREE.Vector3(...v.pos), t1:new THREE.Vector3(...v.tgt) }; }
+
+function resize(){ const r = vp.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(vp);
+
+const ease = t => 1 - Math.pow(1 - t, 3);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tick(now){
+  requestAnimationFrame(tick);
+  if (camAnim) { const t = Math.min(1, (now - camAnim.t0)/650), e = ease(t);
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); controls.target.lerpVectors(camAnim.t0v, camAnim.t1, e); if (t >= 1) camAnim = null; }
+  const at = reduce ? 1 : Math.min(1, (now - animT0)/750), ae = ease(at);
+  for (const p of parts) { if (!p.g.visible) continue;
+    if (p.step > step) { p.g.position.set(0,0,0); continue; }
+    const k = explode*(iso ? 65 : 38) + (p.step === step && step > 0 ? (1-ae)*55 : 0);
+    const sx = p.drag === 'sL' ? S.sL.v*D.doorShift : p.drag === 'sR' ? -S.sR.v*D.doorShift : 0;
+    p.g.position.set(p.ex[0]*k + sx, p.ex[1]*k, p.ex[2]*k + (p.mobile ? S.cM.v*(D.mob.d + 8) : 0));
+    if (p.hasExd) { const f = explode*(iso ? 18 : 9); for (const m of p.mm) { m.position.copy(m.userData.p0); if (m.userData.exd && f) m.position.addScaledVector(m.userData.exd, f); } }
+    if (p.c) { const f = iso ? explode*14 : 0; for (const m of p.mm) { const o = m.userData.p0; if (!f) { m.position.copy(o); continue; }
+      const dv = o.clone().sub(p.c); const L = dv.length(); m.position.copy(o).addScaledVector(L > .01 ? dv.divideScalar(L) : dv, f); } } }
+  const dt = Math.min(.05, (now - (tick.t || now))/1000); tick.t = now;
+  stepMechanics(dt);
+  if (R.slide) R.slide.position.z = S.bS.v * R.slideMax;
+  if (R.door) R.door.rotation.y = -S.dA.v * Math.PI/2;
+  if (fps) fpsUpdate(dt); else controls.update();
+  renderer.render(scene, camera);
+}
+
+/* ---------- m\u00E9canique : glissi\u00E8res, caisson, portes ---------- */
+const clamp01 = v => Math.min(1, Math.max(0, v));
+function needL(){ return D.doorShift > 0 ? clamp01((D.mob.x1 - D.x0 + .5) / D.doorShift) : 1; }  // ouverture de porte gauche n\u00E9cessaire pour sortir le caisson
+function stepMechanics(dt){
+  const k = reduce ? 1 : 1 - Math.pow(.0009, dt);            // lissage ind\u00E9pendant du framerate
+  for (const key of ['sL','sR','cM','bS','dA']) { const e = S[key]; if (!(drag && drag.k === key)) e.v += (e.t - e.v) * k; }
+  // le caisson ne sort que si la porte gauche est ouverte ; la porte ne se ferme pas tant que le caisson est sorti
+  if (S.sL.v < needL() - .01) S.cM.v = Math.min(S.cM.v, 0);
+  if (S.cM.v > .005) S.sL.v = Math.max(S.sL.v, needL());
+  // un seul rail : les deux portes ne se chevauchent pas
+  if (S.sL.v + S.sR.v > 1) { if (S.last === 'sR') S.sR.v = 1 - S.sL.v; else S.sL.v = 1 - S.sR.v; }
+  S.sL.v = clamp01(S.sL.v); S.sR.v = clamp01(S.sR.v);
+
+}
+function toggleEl(key){
+  const open = S[key].t < .5;
+  if (key === 'sL') { S.last = 'sL'; S.sL.t = open ? 1 : 0; if (open) S.sR.t = 0; else S.cM.t = 0; }
+  if (key === 'sR') { S.last = 'sR'; S.sR.t = open ? 1 : 0; if (open) { S.sL.t = 0; S.cM.t = 0; } }
+  if (key === 'cM') { S.cM.t = open ? 1 : 0; if (open) { S.last = 'sL'; S.sL.t = 1; S.sR.t = 0; } }
+  if (key === 'bS' || key === 'dA') S[key].t = open ? 1 : 0;
+  flash(`${open ? 'J\u2019ouvre' : 'Je ferme'} ${EL[key]}`);
+}
+
+/* ---------- picking ---------- */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null, drag = null, look = null;
+const hintEl = document.getElementById('hint'); let hintT = 0;
+function hint(txt){ hintEl.hidden = true; }  // pas de bulle dans la vue
+function flash(txt){ hint(txt); clearTimeout(hintT); hintT = setTimeout(() => hint(''), 1600); }
+function setRayFromEvent(e){ const r = canvas.getBoundingClientRect(); ptr.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1); ray.setFromCamera(ptr, camera); }
+function isShown(o){ for (; o; o = o.parent) if (!o.visible) return false; return true; }
+function pickables(){
+  const list = parts.filter(p => p.g.visible && p.step <= step).flatMap(p => p.mm);
+  [R.slide, R.door, R.desk, R.shelf].forEach(g => g && g.traverse(o => { if (o.isMesh) list.push(o); }));
+  return list.filter(isShown);
+}
+function firstHit(){
+  const h = ray.intersectObjects(pickables(), false)[0]; if (!h) return null;
+  const o = h.object, p = o.userData.part;
+  let key = o.userData.drag || (p && p.drag) || null;
+  if (!key) for (let q = o.parent; q; q = q.parent) { if (q === R.slide) key = 'bS'; if (q === R.door) key = 'dA'; }
+  return { point:h.point, part:p || null, key, dist:h.distance };
+}
+const AX = { sL:() => [new THREE.Vector3(1,0,0), D.doorShift], sR:() => [new THREE.Vector3(-1,0,0), D.doorShift],
+             cM:() => [new THREE.Vector3(0,0,1), D.mob.d + 8], bS:() => [new THREE.Vector3(0,0,1), R.slideMax] };
+function startDrag(h){
+  const k = h.key; if (k === 'sL' || k === 'sR') S.last = k;
+  if (k === 'dA') { drag = { k, plane:new THREE.Plane(new THREE.Vector3(0,1,0), -h.point.y) }; return; }
+  const [axis, scale] = AX[k](), cd = camera.getWorldDirection(new THREE.Vector3());
+  const n = cd.sub(axis.clone().multiplyScalar(cd.dot(axis))); if (n.lengthSq() < 1e-6) n.set(0,1,0); n.normalize();
+  drag = { k, axis, scale:Math.max(1, scale), plane:new THREE.Plane().setFromNormalAndCoplanarPoint(n, h.point), p0:h.point.clone(), v0:S[k].v };
+}
+function moveDrag(){
+  const pt = new THREE.Vector3(); if (!ray.ray.intersectPlane(drag.plane, pt)) return;
+  let v;
+  if (drag.k === 'dA') v = clamp01(Math.atan2(R.doorHinge.z - pt.z, R.doorHinge.x - pt.x) / (Math.PI/2));
+  else v = clamp01(drag.v0 + pt.sub(drag.p0).dot(drag.axis) / drag.scale);
+  if (drag.k === 'cM' && v > 0) { S.last = 'sL'; S.sL.t = 1; S.sR.t = 0; }     // tirer le caisson ouvre la porte gauche d'abord
+  S[drag.k].v = S[drag.k].t = v; hint(`${EL[drag.k][0].toUpperCase() + EL[drag.k].slice(1)} : ouverture ${Math.round(v*100)} %`);
+}
+
+vp.addEventListener('contextmenu', e => e.preventDefault());
+vp.addEventListener('pointerdown', e => {
+  if (e.target !== canvas) return;
+  if (!fps && e.button !== 0) { down = null; return; }  // clic droit / milieu : toujours la cam\u00E9ra
+  down = [e.clientX, e.clientY];
+  if (fps) {
+    if (document.pointerLockElement === canvas) { if (fpsHover) toggleEl(fpsHover); return; }
+    setRayFromEvent(e); const h = firstHit();
+    if (h && h.key && h.dist < 400) { toggleEl(h.key); return; }
+    look = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); return;
+  }
+  setRayFromEvent(e); const h = firstHit();
+  if (h && h.key) { controls.enabled = false; startDrag(h); drag.part = h.part; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; }
+  else canvas.style.cursor = 'grabbing';
+}, true);
+vp.addEventListener('pointermove', e => {
+  if (e.target !== canvas) return;
+  if (fps) { if (look) { yaw -= (e.clientX-look[0])*.005; pitch = Math.max(-1.45, Math.min(1.45, pitch - (e.clientY-look[1])*.005)); look = [e.clientX, e.clientY]; } return; }
+  setRayFromEvent(e);
+  if (drag) { moveDrag(); return; }
+  if (e.buttons) return;
+  const h = firstHit();
+  canvas.style.cursor = h && h.key ? 'pointer' : 'grab';
+  if (h && h.key) hint(`Clique-glisse pour bouger ${EL[h.key]}`); else if (!hintT || hintEl.textContent.startsWith('Clique-glisse')) hint('');
+});
+vp.addEventListener('pointerup', e => {
+  if (!fps && e.button !== 0 && !drag) return;
+  if (e.target !== canvas && !drag && !look) return;
+  const moved = down ? Math.hypot(e.clientX-down[0], e.clientY-down[1]) : 99;
+  if (look) { look = null; return; }
+  if (fps) return;
+  canvas.style.cursor = 'grab';
+  if (drag) { const k = drag.k, part = drag.part; drag = null; controls.enabled = true; S[k].t = S[k].v; hint('');
+    if (moved <= 5) { toggleEl(k); if (part) select(part); } return; }
+  if (moved > 5) return;
+  setRayFromEvent(e); const h = firstHit(); select(h && h.part ? h.part : null);
+}, true);
+
+/* ---------- vue \u00E0 la premi\u00E8re personne ---------- */
+let fps = false, yaw = 0, pitch = 0, eyeH = 165, fpsHover = null; const keys = new Set();
+const FWD = ['KeyW','ArrowUp'], BCK = ['KeyS','ArrowDown'], LFT = ['KeyA','ArrowLeft'], RGT = ['KeyD','ArrowRight'];  // codes physiques : ZQSD sur AZERTY
+function enterFps(){
+  fps = true; vp.classList.add('fps'); controls.enabled = false; select(null);
+  if (step < 10) setStep(10); else applyStep();
+  camera.position.set(P.L*.55, eyeH, Math.min(P.Pr - 40, D.Dmax + 150)); yaw = 0; pitch = -.12;
+  $('cross').hidden = false; $('fpshelp').hidden = false; $('tgFps').setAttribute('aria-pressed', true); $('tgFps').textContent = 'Quitter la marche';
+  try { const r = canvas.requestPointerLock?.(); r?.catch?.(() => {}); } catch (e) {}
+}
+function exitFps(){
+  if (!fps) return; fps = false; vp.classList.remove('fps'); keys.clear();
+  if (document.pointerLockElement === canvas) document.exitPointerLock();
+  $('cross').hidden = true; $('fpshelp').hidden = true; hint(''); $('tgFps').setAttribute('aria-pressed', false); $('tgFps').textContent = 'Marcher dans la pi\u00E8ce';
+  const f = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)); controls.target.copy(camera.position).addScaledVector(f, 100); controls.target.y = 60;
+  controls.enabled = true; applyStep(); goView('tq');
+}
+let hadLock = false;
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement === canvas) hadLock = true; else if (fps && hadLock) { hadLock = false; exitFps(); } });
+document.addEventListener('mousemove', e => { if (fps && document.pointerLockElement === canvas) { yaw -= e.movementX*.0022; pitch = Math.max(-1.45, Math.min(1.45, pitch - e.movementY*.0022)); } });
+function obstacles(){
+  const o = [];
+  o.push([D.x0 - 1, D.x1 + 1, 0, D.Dmax]);                                              // meuble
+  o.push([P.L - P.bureauD, P.L, R.desk.position.z, R.desk.position.z + P.bureauW]);   // bureau
+  if (S.cM.v > .01) o.push([D.mob.x0, D.mob.x1, 0, D.mob.z1 + S.cM.v*(D.mob.d+8)]);   // caisson sorti
+  return o;
+}
+function fpsUpdate(dt){
+  const sp = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 260 : 130) * dt, has = a => a.some(k => keys.has(k));
+  const f = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), r = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), m = new THREE.Vector3();
+  if (has(FWD)) m.add(f); if (has(BCK)) m.sub(f); if (has(RGT)) m.add(r); if (has(LFT)) m.sub(r);
+  const c = camera.position; if (m.lengthSq()) c.addScaledVector(m.normalize(), sp);
+  const rad = 22;
+  for (const [x0, x1, z0, z1] of obstacles()) {                                       // collision cercle / rectangle
+    const qx = Math.max(x0, Math.min(c.x, x1)), qz = Math.max(z0, Math.min(c.z, z1)), dx = c.x - qx, dz = c.z - qz, d2 = dx*dx + dz*dz;
+    if (d2 < rad*rad) { if (d2 > 1e-6) { const dd = Math.sqrt(d2); c.x = qx + dx/dd*rad; c.z = qz + dz/dd*rad; } else c.z = z1 + rad; }
+  }
+  c.x = Math.max(P.etag + rad, Math.min(P.L - rad, c.x)); c.z = Math.max(rad, Math.min(P.Pr - rad, c.z));
+  c.y += (eyeH - c.y) * Math.min(1, dt*8);
+  camera.rotation.order = 'YXZ'; camera.rotation.set(pitch, yaw, 0);
+  ptr.set(0, 0); ray.setFromCamera(ptr, camera); const h = firstHit();
+  fpsHover = h && h.key && h.dist < 300 ? h.key : null;
+  $('cross').classList.toggle('on', !!fpsHover);
+  if (fpsHover) hint(`Clic : ${fpsHover === 'cM' ? (S.cM.t > .5 ? 'rentrer' : 'sortir') : (S[fpsHover].t > .5 ? 'fermer' : 'ouvrir')} ${EL[fpsHover]}`);
+  else if (hintEl.textContent.startsWith('Clic :')) hint('');
+}
+addEventListener('keydown', e => { if (!fps || e.target.closest('input')) return; keys.add(e.code);
+  if (e.code === 'KeyC') eyeH = eyeH > 140 ? 118 : 165;
+  if (e.code === 'Escape') exitFps();
+  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+
+const info = document.getElementById('info');
+function dimsTxt(p){ if (p.cut) { const d = p.cut.dims || [...p.meshes[0].s].sort((a,b)=>b-a); return d.map(mm).join(' \u00D7 ') + ' mm'; } return null; }
+function select(p){
+  sel = p; updateVisuals();
+  if (!p) { info.hidden = true; return; }
+  $('fpshelp').hidden = true;
+  const dt = dimsTxt(p);
+  info.innerHTML = `<button class="x" aria-label="Fermer">\u00D7</button><h3>${p.name}</h3><dl>
+    ${p.ref ? `<dt>Rep\u00E8re</dt><dd>${p.ref}</dd>` : ''}
+    ${dt ? `<dt>Cotes</dt><dd>${dt}</dd>` : ''}
+    ${p.cut ? `<dt>Mat\u00E9riau</dt><dd>${MATS[p.cut.mat]}</dd>` : ''}
+    <dt>\u00C9tape</dt><dd>${p.step} \u00B7 ${stepT(p.step)}</dd></dl>${p.note ? `<p>${p.note}</p>` : ''}${p.hw ? `<h4 style="margin:10px 0 4px">Quincaillerie</h4><ul class="plain" style="font-size:.82rem">${p.hw.map(([n, q]) => `<li>${q} \u00D7 ${n}</li>`).join('')}</ul>` : ''}`;
+  info.hidden = false; info.querySelector('.x').onclick = () => select(null); info.closest('.pane').scrollTop = 0;
+}
+
+/* ---------- UI ---------- */
+const $ = id => document.getElementById(id);
+function setStep(s){ const fwd = s > step; step = Math.max(0, Math.min(STEPS.length-1, s)); store.set('meuble.step', step); if (fwd) animT0 = performance.now(); else animT0 = 0;
+  if (sel && sel.step > step) select(null); applyStep(); renderStep(); }
+const HASHN = { '#visualisation':'viz', '#montage':'steps', '#nomenclature':'bom', '#mesures':'mes' };
+const ICON = {
+  vis:'<svg viewBox="0 0 40 40"><path d="M8 20h4M12 14h4v12h-4zM16 18h18l2 2-2 2H16z M20 18l2 4M24 18l2 4M28 18l2 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  equ:'<svg viewBox="0 0 40 40"><path d="M10 8v22h22v-5H15V8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12.5" cy="14" r="1.4" fill="currentColor"/><circle cx="25" cy="27.5" r="1.4" fill="currentColor"/></svg>',
+  chev:'<svg viewBox="0 0 40 40"><path d="M8 17h22l3 3-3 3H8z M12 17v6M16 17v6M20 17v6M24 17v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  pied:'<svg viewBox="0 0 40 40"><path d="M12 8h16v3H12zM17 11h6v18h-6zM13 29h14v3H13z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  roue:'<svg viewBox="0 0 40 40"><path d="M11 7h18v3H11zM16 10h8v8h-8z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="20" cy="26" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="20" cy="26" r="1.6" fill="currentColor"/></svg>',
+  rail:'<svg viewBox="0 0 40 40"><path d="M6 12h28v4H6zM6 16v8h3v-5h2v5M34 16v8h-3v-5h-2v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  taq:'<svg viewBox="0 0 40 40"><path d="M10 18h12v4H10zM22 16h8v8h-8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  box:'<svg viewBox="0 0 40 40"><path d="M8 14l12-6 12 6v13l-12 6-12-6zM8 14l12 6 12-6M20 20v13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  perceuse:'<svg viewBox="0 0 40 40"><path d="M6 12h20v8H6zM26 14h8v4h-8zM12 20l-2 12h7l2-12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  scie:'<svg viewBox="0 0 40 40"><path d="M8 10h18l4 6H12v4H8zM18 16v16M16 32h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  defon:'<svg viewBox="0 0 40 40"><path d="M10 8h20v6H10zM13 14h14v10H13zM8 24h24v3H8zM20 27v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  niveau:'<svg viewBox="0 0 40 40"><path d="M5 16h30v8H5zM16 18h8v4h-8z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="20" cy="20" r="1.3" fill="currentColor"/></svg>',
+  sj:'<svg viewBox="0 0 40 40"><path d="M10 6v28M10 8h16v6M10 32h16v-8M26 14v10M22 14h8M22 24h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  metre:'<svg viewBox="0 0 40 40"><rect x="7" y="10" width="20" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M27 24h8v4h-8M11 16h12" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+  deux:'<svg viewBox="0 0 40 40"><circle cx="14" cy="11" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="27" cy="11" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 33v-8a7 7 0 0 1 14 0v8M20 33v-8a7 7 0 0 1 14 0v8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>' };
+const TOOLS = [['perceuse','Perceuse-visseuse'],['scie','Scie sauteuse'],['defon','D\u00E9fonceuse'],['niveau','Niveau'],['sj','4 serre-joints'],['metre','M\u00E8tre'],['deux','2 personnes']];
+const hwIcon = n => /^Vis|vis/.test(n) && !/jonction/.test(n) ? 'vis' : /\u00C9querre/.test(n) ? 'equ' : /cheville/i.test(n) ? 'chev' : /Pied/.test(n) ? 'pied' : /Roulette|roue/i.test(n) ? 'roue' : /Rail|Chariot|But\u00E9e|Embout/.test(n) ? 'rail' : /Taquet|Clip/.test(n) ? 'taq' : 'box';
+function hwBox(i){ const m = new Map(); parts.filter(p => p.step === i && p.hw).forEach(p => p.hw.forEach(([n, q]) => m.set(n, (m.get(n) || 0) + q)));
+  return m.size ? `<div class="hwbox">${[...m].map(([n, q]) => `<span class="hw">${ICON[hwIcon(n)]}<b>${q}\u00D7</b><small>${n}</small></span>`).join('')}</div>` : ''; }
+let mr = null, manBusy = false;
+const manW = new THREE.MeshBasicMaterial({ color:0xffffff, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1 });
+const manN = new THREE.MeshBasicMaterial({ color:0xdde6ee, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1 });
+const manK = new THREE.MeshBasicMaterial({ color:0x222222 });
+const manL = new THREE.LineBasicMaterial({ color:0x111111 });
+function snap(i, cover){
+  step = i; iso = true; const g0 = showGhost; showGhost = false; applyStep(); roomG.visible = false; isoG.visible = false;
+  for (const p of parts) { if (!p.g.visible) continue; const isNew = !cover && p.step === i, k = isNew ? 22 : 0;
+    p.g.position.set(p.ex[0]*k, p.ex[1]*k, p.ex[2]*k);
+    for (const m of p.mm) { m.position.copy(m.userData.p0); if (isNew && m.userData.exd) m.position.addScaledVector(m.userData.exd, 8);
+      const b = m.userData.base; m.material = (b === M.screw || b === M.screwHead) ? manK : isNew ? manN : manW; m.userData.line.material = manL; } }
+  const cx = (D.x0 + D.x1)/2, cam = new THREE.PerspectiveCamera(30, 900/560, 1, 4000);
+  cam.position.set(cx + 190, 230, D.Dmax + 330); cam.lookAt(cx, P.H*.42, D.Dmax*.35);
+  const bg = scene.background; scene.background = new THREE.Color(0xffffff);
+  mr.render(scene, cam); scene.background = bg; showGhost = g0;
+  return mr.domElement.toDataURL('image/png');
+}
+function makeManual(){ if (manBusy) return; manBusy = true;
+  try { if (!mr) { mr = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true }); mr.setPixelRatio(1.5); mr.setSize(900, 560, false); }
+    const st0 = step, iso0 = iso;
+    $('view-steps').querySelectorAll('img[data-snap]').forEach(img => { const k = img.dataset.snap; img.src = k === 'cover' ? snap(STEPS.length-1, true) : snap(+k); });
+    step = st0; iso = iso0; applyStep();
+  } finally { manBusy = false; } }
+function renderStep(){
+  const last = STEPS.length-1, full = step === last;
+  const plist = ps => ps.length ? `<ul class="plist">${ps.map(p => `<li><button data-id="${p.id}"><span>${p.ref ? `<span class="num" style="color:var(--accent)">${p.ref}</span> \u00B7 ` : ''}${p.name}</span><span class="d">${dimsTxt(p) || ''}</span></button></li>`).join('')}</ul>` : '';
+  $('view-steps').innerHTML = `<section class="card man cover"><div class="mtitle">MEUBLE IMPRIMANTES</div><img data-snap="cover" alt="Le meuble termin\u00E9">
+      <div class="tools">${TOOLS.map(([ic, t]) => `<span class="tool">${ICON[ic]}<span>${t}</span></span>`).join('')}</div>
+      <p class="note">${STEPS.length - 1} \u00E9tapes. Compte un week-end, \u00E0 deux pour poser le plan et accrocher les portes.</p></section>`
+    + STEPS.map((st, i) => i === 0 ? '' : `<section class="card man"><div class="mhead"><span class="mnum">${i}</span><span class="mt">${stepT(i)}</span></div>
+      ${hwBox(i)}<img data-snap="${i}" alt="\u00C9tape ${i} : ${stepT(i)}">
+      <details><summary>Explications et pi\u00E8ces</summary>${st.b(P, D)}${parts.some(p => p.step === i) ? `<h4>Pi\u00E8ces de cette \u00E9tape</h4>${plist(parts.filter(p => p.step === i))}` : ''}</details>
+      <div class="row"><button class="btn ghost" data-go="${i}">Voir en 3D</button></div></section>`).join('');
+  if (!$('view-steps').hidden) makeManual();
+  if (!full) { $('pane-step').innerHTML = `<div class="eyebrow">Montage \u00B7 \u00E9tape ${step} sur ${last}</div><h2>${stepT(step)}</h2>
+      <div class="row"><button class="btn ghost" data-st="${step-1}" ${step === 0 ? 'disabled' : ''}>\u2190 Pr\u00E9c\u00E9dente</button><button class="btn ghost" data-st="${step+1}">Suivante \u2192</button><button class="btn" data-st="${last}">Meuble complet</button></div>
+      ${STEPS[step].b(P, D)}${parts.some(p => p.step === step) ? `<h4>Pi\u00E8ces de cette \u00E9tape</h4>${plist(parts.filter(p => p.step === step))}` : ''}`; return; }
+  const added = parts.filter(p => p.kind !== 'printer');
+  $('pane-step').innerHTML = `<div class="eyebrow">Clique sur une pi\u00E8ce pour voir sa fiche</div><h2>Le meuble</h2>${STEPS[0].b(P, D)}
+    ${added.length ? `<h4>Toutes les pi\u00E8ces</h4><ul class="plist">${added.map(p => `<li><button data-id="${p.id}"><span>${p.ref ? `<span class="num" style="color:var(--accent)">${p.ref}</span> \u00B7 ` : ''}${p.name}</span><span class="d">${dimsTxt(p) || ''}</span></button></li>`).join('')}</ul>` : ''}`;
+}
+$('pane-step').addEventListener('click', e => { const st = e.target.closest('button[data-st]'); if (st) { setStep(+st.dataset.st); $('pane-step').closest('.pane').scrollTop = 0; return; }
+  const b = e.target.closest('button[data-id]'); if (b) select(parts.find(p => p.id === b.dataset.id)); });
+$('view-steps').addEventListener('click', e => { const g = e.target.closest('button[data-go]'), b = e.target.closest('button[data-id]');
+  if (g) { showTab('viz'); setStep(+g.dataset.go); }
+  else if (b) { const p = parts.find(q => q.id === b.dataset.id); showTab('viz'); setStep(p.step); select(p); } });
+addEventListener('keydown', e => { if (fps || e.target.closest('input')) return; if (e.key === 'Escape') select(null); });
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => goView(b.dataset.view));
+const tg = (id, fn) => { const b = $(id); b.onclick = () => { const v = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', v); fn(v); }; };
+$('tgFps').onclick = () => { if (iso) setIso(false); fps ? exitFps() : enterFps(); };
+function setIso(v){ iso = v; $('tgIso').setAttribute('aria-pressed', v); $('tgRoom').setAttribute('aria-pressed', !v);
+  if (v) { if (step === 0) setStep(STEPS.length-1); if (explode < .05) { explode = .6; $('explode').value = .6; } goView('iso'); }
+  else { explode = 0; $('explode').value = 0; goView('tq'); }
+  applyStep(); }
+$('tgIso').onclick = () => { if (fps) exitFps(); if (!iso) setIso(true); };
+$('tgRoom').onclick = () => { if (fps) exitFps(); if (iso) setIso(false); };
+$('explode').oninput = e => explode = +e.target.value;
+
+document.querySelectorAll('.vtab').forEach(t => t.onclick = () => showTab(t.dataset.v));
+function showTab(k){ if (!['viz','steps','bom','mes'].includes(k)) k = 'viz'; if (k !== 'viz' && fps) exitFps();
+  const hk = Object.keys(HASHN).find(h => HASHN[h] === k); if (hk && location.hash !== hk && !document.body.classList.contains('embed')) history.replaceState(null, '', hk);
+  document.querySelectorAll('.vtab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === k));
+  ['viz','steps','bom','mes'].forEach(x => $('view-'+x).hidden = x !== k); store.set('meuble.view', k); if (k === 'viz') requestAnimationFrame(resize); if (k === 'steps') makeManual(); }
+
+function renderMes(){
+  const est = FIELDS.filter(f => f[1]).flatMap(f => f[2]).filter(([k]) => !touched.has(k)).length;
+  $('bMes').textContent = est || ''; $('bMes').hidden = !est;
+  $('pane-mes').innerHTML = `<div class="eyebrow">Au m\u00E8tre ruban</div><h2>Tes mesures</h2>
+    <p>Toutes les cotes en centim\u00E8tres. Les champs marqu\u00E9s <span class="est" style="margin:0">estim\u00E9</span> viennent de la photo : remplace-les par la vraie mesure.</p>
+    <div class="row"><button class="btn" id="copyMes">Copier mes mesures</button><button class="btn ghost" id="resetMes">Revenir aux estimations</button><span class="toast" id="toastMes" role="status"></span></div>
+    ${FIELDS.map(([g, isMeas, fs]) => `<fieldset><legend>${g}</legend>${fs.map(([k,l,h,o]) => `
+      <div class="field"><label for="f_${k}">${l}${isMeas && !touched.has(k) ? '<span class="est">estim\u00E9</span>' : ''}</label>
+      ${o && o.select ? `<span class="in"><select id="f_${k}" data-k="${k}">${o.select.map(([v,t]) => `<option value="${v}"${PU[k]===v?' selected':''}>${t}</option>`).join('')}</select></span>`
+        : `<span class="in"><input id="f_${k}" type="number" inputmode="decimal" step="0.5" value="${k === 'H' ? P.H : PU[k]}" data-k="${k}"${k === 'H' && MODS[PU.modB] ? ' disabled' : ''}><span class="u">cm</span></span>`}
+      ${h ? `<span class="h">${k === 'H' && MODS[PU.modB] ? `Impos\u00E9e par les modules ${MODS[PU.modB].name} : ${fmt(P.H)} cm.` : h}</span>` : ''}</div>`).join('')}</fieldset>`).join('')}`;
+  $('copyMes').onclick = () => copy(Object.keys(DEF).map(k => `${LABEL[k]} : ${PU[k]}${k === 'modB' ? '' : ' cm'}${touched.has(k) || CHOICE.includes(k) ? '' : ' (estim\u00E9)'}`).join('\n'), 'toastMes');
+  $('resetMes').onclick = () => { PU = { ...DEF }; touched = new Set(); store.set('meuble.P', PU); store.set('meuble.touched', []); rebuild(); renderMes(); };
+}
+let deb; $('pane-mes').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return;
+  if (e.target.tagName === 'SELECT') { PU[k] = e.target.value; store.set('meuble.P', PU); rebuild(); renderMes(); return; }
+  const v = parseFloat(e.target.value); if (!isFinite(v)) return;
+  PU[k] = v; if (!CHOICE.includes(k)) touched.add(k); store.set('meuble.P', PU); store.set('meuble.touched', [...touched]);
+  const lab = e.target.closest('.field').querySelector('.est'); if (lab) lab.remove();
+  clearTimeout(deb); deb = setTimeout(() => { rebuild(); const est = FIELDS.filter(f => f[1]).flatMap(f => f[2]).filter(([k]) => !touched.has(k)).length; $('bMes').textContent = est || ''; $('bMes').hidden = !est; }, 250); });
+
+function copy(text, toastId){ const t = $(toastId);
+  const ok = () => { t.textContent = 'Copi\u00E9'; setTimeout(() => t.textContent = '', 2000); };
+  try { navigator.clipboard.writeText(text).then(ok, () => fallback()); } catch(e) { fallback(); }
+  function fallback(){ const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'width:100%;height:120px;margin-top:8px'; t.replaceWith(ta); ta.select(); }
+}
+
+function renderCut(){
+  const rows = cutList(parts), hw = hwList(parts);
+  const area = mat => rows.filter(r => r.mat === mat).reduce((s,r) => s + r.dims[0]*r.dims[1]*r.qty, 0)/1e4;
+  const a18 = area('ply'), a8 = area('back');
+  const panels = a => Math.ceil(a*1.3/3.05);
+  $('pane-cut').innerHTML = `<div class="eyebrow">\u00C0 emporter au magasin</div><h2>Liste de d\u00E9bit</h2>
+    <p>Cotes finies, longueur \u00D7 largeur \u00D7 \u00E9paisseur, en mm. Donne cette liste au service d\u00E9coupe.</p>
+    ${D.modB ? `<p class="note">Les modules ${D.modB.name} (${D.modB.list.map(w => w + ' cm').join(' + ')}) s\u2019ach\u00E8tent tout faits : ils ne sont pas dans cette liste. Voir l\u2019onglet Budget.</p>` : ''}
+    <div class="row"><button class="btn" id="copyCut">Copier la liste</button><span class="toast" id="toastCut" role="status"></span></div>
+    <div class="tablewrap"><table><thead><tr><th>Rep.</th><th>Pi\u00E8ce</th><th class="n">Long.</th><th class="n">Larg.</th><th class="n">\u00C9p.</th><th class="n">Qt\u00E9</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td class="ref">${r.ref}</td><td>${r.label}${r.tags.size ? ` <span style="color:var(--muted)">(${[...r.tags].join(', ')})</span>` : ''}<br><span style="color:var(--muted);font-size:.74rem">${MATS[r.mat]}</span></td>
+      <td class="n">${mm(r.dims[0])}</td><td class="n">${mm(r.dims[1])}</td><td class="n">${mm(r.dims[2])}</td><td class="n">${r.qty}</td></tr>`).join('')}
+    </tbody></table></div>
+    <h4>Panneaux \u00E0 acheter (estimation)</h4>
+    <ul class="plain"><li>CP bouleau 18 mm : <span class="num">${fmt(a18)} m\u00B2</span> de pi\u00E8ces, soit environ <b>${panels(a18)} panneaux</b> de 250 \u00D7 122 cm avec la perte de coupe.</li>
+    <li>CP 8 mm pour les dos : <span class="num">${fmt(a8)} m\u00B2</span>, soit <b>${panels(a8)} panneau${panels(a8)>1?'x':''}</b>.</li>
+    ${D.cp ? `<li>Le plan (2 couches de <span class="num">${fmt(D.planL+1)} \u00D7 ${fmt(D.Dmax+1)} cm</span>) est compris dans le contreplaqu\u00E9 18 mm ci-dessus.</li>` : `<li>Plan de travail ch\u00EAne massif 38 mm, au moins <span class="num">${fmt(D.planL)} \u00D7 ${fmt(D.Dmax)} cm</span> (vague comprise).</li>`}</ul>
+    <p class="note">Le format des panneaux varie selon le magasin (250 \u00D7 122, 250 \u00D7 125, 300 \u00D7 150\u2026). V\u00E9rifie avant de commander.</p>
+    <h4>Quincaillerie</h4>
+    <div class="tablewrap"><table><tbody>${hw.map(([n,q]) => `<tr><td>${n}</td><td class="n">${q}</td></tr>`).join('')}
+      <tr><td>Vis bois 4\u00D740 (assemblage caissons)</td><td class="n">\u2248 80</td></tr><tr><td>Vis 3,5\u00D716 (dos)</td><td class="n">\u2248 60</td></tr>
+      <tr><td>Colle vinylique, huile dure pour le plan</td><td class="n">1</td></tr></tbody></table></div>
+    <h4>Outillage</h4>
+    <ul class="plain"><li>Perceuse-visseuse, forets bois \u00D82,5 et \u00D85, m\u00E8che Forstner \u00D835, scie cloche \u00D860</li>
+    <li>Scie sauteuse (encoche), ou scie circulaire avec rail si tu coupes toi-m\u00EAme</li>
+    <li>Niveau (laser id\u00E9alement), m\u00E8tre, \u00E9querre, serre-joints, ponceuse</li>
+    <li>Gabarit de per\u00E7age pour taquets et charni\u00E8res (facultatif, gros gain de temps)</li></ul>`;
+  $('copyCut').onclick = () => copy(['Rep.\tPi\u00E8ce\tMat\u00E9riau\tLong\tLarg\t\u00C9p\tQt\u00E9', ...rows.map(r => [r.ref, r.label, MATS[r.mat], mm(r.dims[0]), mm(r.dims[1]), mm(r.dims[2]), r.qty].join('\t'))].join('\n'), 'toastCut');
+}
+function renderChk(){
+  const c = checks(P, D), nb = c.filter(x => x.st === 'bad').length, nw = c.filter(x => x.st === 'warn').length;
+  const b = $('bChk'); b.textContent = nb || nw || '\u2713'; b.className = 'badge' + (nb ? ' bad' : nw ? ' warn' : '');
+  const lab = { ok:'OK', warn:'\u00C0 v\u00E9rifier', bad:'Probl\u00E8me', info:'Info' };
+  $('pane-chk').innerHTML = `<div class="eyebrow">Recalcul\u00E9 \u00E0 chaque mesure</div><h2>V\u00E9rifications</h2>
+    <ul class="checks">${c.map(x => `<li><span class="st ${x.st}">${lab[x.st]}</span><div><b>${x.t}</b><span class="t">${x.x}</span></div></li>`).join('')}</ul>`;
+}
+
+
+/* ---------- Budget (nomenclature chiffr\u00E9e) ---------- */
+const LINKS = {
+  hinita:'https://www.castorama.fr/plan-de-travail-chene-massif-l-300-x-l-62-x-ep-4-cm-goodhome-hinita/3663602635567_CAFR.prd',
+  lmChene:'https://www.leroymerlin.fr/produits/plan-de-travail-standard-chene-lamelle-l-300-x-p-65-cm-ep-36-mm-80156840.html',
+  lmHetre:'https://www.leroymerlin.fr/produits/plan-de-travail-hetre-massif-lamelle-colle-aboute-3000-x-650-x-38-mm-fsc-100-90122916.html',
+  metod40:'https://www.ikea.com/de/en/p/metod-base-cabinet-white-30205632/',
+  metod80:'https://www.ikea.com/ee/en/p/metod-base-cabinet-black-grey-80591701/',
+  metodPied:'https://www.ikea.com/fr/fr/p/metod-pied-70556067',
+  delinia:'https://www.leroymerlin.fr/produits/caisson-haut-de-cuisine-delinia-id-effet-produit-sans-effet-h-76-8-x-l-80-x-p-35-79783305.html',
+  hettichPied:'https://www.leroymerlin.fr/produits/4-pied-de-caisson-hettich-hauteur-reglable-de-10-a-12-cm-charge-max-200-kg-67993261.html',
+  roulette:'https://www.bricodepot.fr/p/3700001718450/roulette-pivotante-40-kg-diam-50-mm',
+  rouletteLM:'https://www.leroymerlin.fr/produits/4-roues-pivotante-sur-plaque-diam-50-mm-avec-frein-82629525.html',
+  bouleauPre:'https://www.bricodepot.fr/p/5059340069630/panneau-predecoupe-contreplaque-bouleau-l-1220-x-l-610-mm-ep-18-mm',
+  cpCasto:'https://www.castorama.fr/panneau-contreplaque-de-feuillus-244-x-122-cm-ep-18-mm/3663602840565_CAFR.prd',
+  slidup:'https://slidup.com/be/en/slid-up-120/4573-systeme-coulissant-slid-up-120-pour-1-porte-de-placard-rail-3-m-45-kg.html',
+  slidupGamme:'https://slidup.fr/33-coulissant-placard-suspendu',
+  caujolle:'https://www.caujolle.fr/fr/fixation/1329-systeme-coulissant-sans-rail-pour-porte-suspendue-pour-rail-de-27-mm-de-large-minimum.html' };
+const SRC = { ok:['prix relev\u00E9','ok'], ref:['prix voisin','ref'], est:['estimation','est'] };
+function bom(P, d){
+  const R = []; let cat = '';
+  const C = c => cat = c;
+  const r = (id, name, qty, pu, src, url, note, opt) => { if (qty > 0) R.push({ cat, id, name, qty, pu, src, url, note, opt:!!opt }); };
+  const area = f => parts.filter(f).reduce((a, p) => { const dm = p.cut.dims || [...p.meshes[0].s].sort((x,y)=>y-x); return a + dm[0]*dm[1]*(p.cut.qty||1)/1e4; }, 0);
+  const aPly = area(p => p.cut && p.cut.mat === 'ply' && !p.mobile), aMob = area(p => p.cut && p.cut.mat === 'ply' && p.mobile);
+  const aBack = area(p => p.cut && p.cut.mat === 'back' && !p.mobile);
+  const lenWood = parts.filter(p => p.cut && p.cut.mat === 'wood' && p.cut.label.startsWith('Tasseau')).reduce((a, p) => a + p.meshes[0].s[0], 0);
+
+  C('Plan de travail et finition');
+  if (d.cp) r('planCP', `Plan en contreplaqu\u00E9 bouleau, 2 couches de 18 mm (${fmt(d.planL+1)} \u00D7 ${fmt(d.Dmax+1)} cm)`, 1, 0, 'est', null, 'Le panneau est compt\u00E9 dans la ligne \u00AB Contreplaqu\u00E9 bouleau 18 mm \u00BB plus bas.');
+  else r('plan', 'Plan ch\u00EAne massif 300 \u00D7 62 cm, \u00E9p. 4 cm (GoodHome Hinita, Castorama)', d.planL > 300 ? 2 : 1, 299.9, 'ok', LINKS.hinita,
+    `Il faut ${fmt(d.Dmax)} cm de profondeur. Autres choix : <a href="${LINKS.lmChene}" target="_blank" rel="noopener">ch\u00EAne lamell\u00E9 300 \u00D7 65 Leroy Merlin, 329 \u20AC</a>, ou <a href="${LINKS.lmHetre}" target="_blank" rel="noopener">h\u00EAtre massif, environ 152 \u20AC</a>.`);
+  r('huile', d.cp ? 'Huile-cire dure mate type Osmo Polyx, 0,75 L (plan et chants)' : 'Huile dure pour plan, 0,75 L (dessus et dessous)', 1, 35, 'est');
+  if (d.cp) r('collePlan', 'Colle vinylique 750 g + rouleau (collage des 2 couches)', 1, 14, 'est');
+  if (d.slot1 - d.slot0 > 5) r('tole', `T\u00F4le alu perfor\u00E9e, environ ${Math.round(d.slot1-d.slot0+4)} \u00D7 ${d.fente+2} cm (grille radiateur)`, 1, 25, 'est');
+  r('passec', 'Passe-c\u00E2bles \u00D860', d.hasB ? 2 : 1, 4, 'est');
+  r('eqplan', '\u00C9querres de fixation \u00E0 trous ovales + vis 4\u00D730', Math.ceil(d.planL/30) + 2, 1.2, 'est');
+
+  C(d.modB ? `Zone droite : modules ${d.modB.name}` : 'Zone droite : caisson fait maison');
+  if (d.modB) {
+    const m = d.modB, cnt = {}; m.list.forEach(w => cnt[w] = (cnt[w]||0) + 1);
+    const PRICE = m.key === 'metod' ? { 80:[37,'ref',LINKS.metod80], 60:[32,'est',LINKS.metod40], 40:[28,'ref',LINKS.metod40], 20:[22,'est',LINKS.metod40] }
+                                    : { 80:[70,'est',LINKS.delinia], 60:[60,'est',LINKS.delinia], 40:[50,'est',LINKS.delinia] };
+    Object.keys(cnt).sort((a,b)=>b-a).forEach(w => { const [pu, sr, u] = PRICE[w];
+      r('mod'+w, `${m.name} \u00E9l\u00E9ment ${w} \u00D7 ${m.d} \u00D7 ${fmt(m.h)} cm, sans porte`, cnt[w], pu, sr, u,
+        m.key === 'metod' ? 'Prix relev\u00E9 sur un site IKEA europ\u00E9en : v\u00E9rifie sur ikea.fr.' : 'Caisson \u00AB haut \u00BB pos\u00E9 au sol sur pieds.'); });
+    if (m.key === 'metod') r('pieds', 'METOD pied 8 cm (lot de 2)', 2*m.n, 5, 'ok', LINKS.metodPied);
+    else r('pieds', 'Pieds Hettich r\u00E9glables 10\u201312 cm (lot de 4, clips de plinthe inclus)', m.n, 7.99, 'ok', LINKS.hettichPied);
+    r('tab', 'Tablette pour module (METOD/UTRUSTA ou \u00E9quivalent)', m.n, 10, 'est');
+    r('jonc', 'Vis de jonction \u00D85', 4, 1, 'est');
+    r('fixm', 'Vis + chevilles murales (anti-basculement)', 2*m.n, 2, 'est', null, 'Selon ton mur : placo, brique ou b\u00E9ton.');
+  } else {
+    r('piedsH', 'Pieds Hettich r\u00E9glables 10\u201312 cm (lot de 4)', 2, 7.99, 'ok', LINKS.hettichPied);
+    r('fixm', 'Vis + chevilles murales (anti-basculement)', 2, 2, 'est');
+    r('cp8', 'Contreplaqu\u00E9 8 mm pour le dos', 1, 25, 'est');
+  }
+
+  C('Zone gauche : structure fixe');
+  r('tas27', 'Tasseau pin rabot\u00E9 27 \u00D7 44 mm, 2,4 m', Math.max(1, Math.ceil(lenWood / 230)), 6, 'est', null, 'Support mural du plan' + (d.modB ? ' et tasseau d\u2019\u00E9cartement des modules.' : '.'));
+  r('tas45', 'Tasseau pin rabot\u00E9 45 \u00D7 45 mm, 2,4 m (pied avant)', 1, 8, 'est');
+  r('equ', '\u00C9querres d\u2019assemblage', 4, 2, 'est');
+  r('vism', 'Vis + chevilles murales pour le tasseau', Math.ceil(d.WA/30) + 2, 1, 'est');
+  r('patin', 'Patin feutre sous le pied', 1, 3, 'est');
+
+  C('Caisson roulant');
+  r('roul', 'Roulettes pivotantes \u00D850 \u00E0 platine, dont 2 \u00E0 frein', 4, 5.5, 'ok', LINKS.roulette, `Ou <a href="${LINKS.rouletteLM}" target="_blank" rel="noopener">le lot de 4 avec frein chez Leroy Merlin</a>.`);
+  r('cppre', 'Contreplaqu\u00E9 bouleau 18 mm pr\u00E9d\u00E9coup\u00E9 122 \u00D7 61 cm', Math.ceil(aMob * 1.25 / .744), 40, 'est', LINKS.bouleauPre, `${fmt(aMob)} m\u00B2 de pi\u00E8ces.`);
+  r('cp8m', 'Contreplaqu\u00E9 8 mm pour le dos, environ 60 \u00D7 60 cm', 1, 15, 'est');
+
+  C('Portes coulissantes et fa\u00E7ade');
+  r('rail', 'Kit SLID\u2019UP 120 : rail 3 m recoupable, 2 chariots, 2 but\u00E9es, 1 guide', d.planL > 300 ? 2 : 1, 69.77, 'ok', LINKS.slidup, `Rail \u00E0 recouper \u00E0 ${fmt(d.planL)} cm. Pi\u00E8ces au d\u00E9tail aussi chez <a href="${LINKS.caujolle}" target="_blank" rel="noopener">Caujolle</a>.`);
+  r('char', 'Paire de chariots + 1 guide pour la 2\u1D49 porte (m\u00EAme marque que le rail)', d.hasA && d.hasB ? 1 : 0, 30, 'est', LINKS.slidupGamme);
+  r('cp18', `Contreplaqu\u00E9 bouleau 18 mm, 250 \u00D7 122 cm (${d.cp ? 'plan, ' : ''}portes, joues, ceinture, bandeau, plinthe${d.modB ? '' : ', caisson B'})`, Math.max(1, Math.ceil(aPly * 1.3 / 3.05)), 150, 'ref', LINKS.cpCasto, `${fmt(aPly)} m\u00B2 de pi\u00E8ces. Prix voisin : contreplaqu\u00E9 feuillus 244 \u00D7 122 \u00E0 129,90 \u20AC chez Castorama.`);
+  r('decoupe', 'D\u00E9coupes en magasin', 1, 15, 'est');
+  r('cuv', 'Poign\u00E9es cuvettes encastr\u00E9es', 2, 6, 'est');
+  r('eqg', 'Petites \u00E9querres pour les guides bas', 2, 2, 'est');
+  r('amort', 'Amortisseurs de fermeture douce', 2, 20, 'est', null, 'Option.', true);
+
+  C('Consommables, \u00E9lectricit\u00E9, imprimante');
+  r('vis', 'Vis bois en assortiment (4\u00D740, 4\u00D725, 3,5\u00D716)', 1, 15, 'est');
+  r('colle', 'Colle vinylique', 1, 8, 'est');
+  r('chev', 'Chevilles adapt\u00E9es au mur', 1, 8, 'est');
+  r('abr', 'Abrasifs grains 80, 120, 180', 1, 10, 'est');
+  r('huileCP', 'Huile ou vernis mat pour le contreplaqu\u00E9', 1, 25, 'est');
+  r('elec', 'Fiche coud\u00E9e ou multiprise extra-plate + serre-c\u00E2bles', 1, 20, 'est');
+  r('patins', 'Patins anti-vibrations ou dalle sous la P2S', 1, 20, 'est');
+
+  C('Outillage (si tu ne l\u2019as pas)');
+  r('def', 'D\u00E9fonceuse (rainures des portes, arrondi du plan)', 1, 100, 'est', null, 'Se loue aussi \u00E0 la journ\u00E9e.', true);
+  r('fraises', 'Fraise droite 8 mm + fraise quart-de-rond R6', 1, 25, 'est', null, '', true);
+  r('sauteuse', 'Scie sauteuse (vague, encoche radiateur)', 1, 65, 'est', null, '', true);
+  r('forst', 'M\u00E8che Forstner \u00D835 + scie cloche \u00D860', 1, 20, 'est', null, '', true);
+  r('laser', 'Niveau laser', 1, 35, 'est', null, '', true);
+  r('sj', 'Serre-joints (\u00D74)', 1, 25, 'est', null, '', true);
+  return R;
+}
+let BUD = [];
+const eur = v => v.toLocaleString('fr-FR', { minimumFractionDigits:2, maximumFractionDigits:2 }) + ' \u20AC';
+function budOv(){ return store.get('meuble.prix') || {}; }
+function budVal(row, ov){ const o = ov[row.id] || {}; return { q: o.q ?? row.qty, pu: o.pu ?? row.pu, on: o.on ?? !row.opt }; }
+function renderBud(){
+  BUD = bom(P, D); const ov = budOv();
+  const cats = [...new Set(BUD.map(r => r.cat))];
+  $('pane-bud').innerHTML = `<div class="eyebrow">Prix TTC, relev\u00E9s le 18/12/2026</div><h2>Nomenclature et budget</h2>
+    <p>Les quantit\u00E9s suivent la maquette et tes mesures. Change un prix ou une quantit\u00E9 au fil de tes achats : le total se recalcule. Les liens ouvrent la fiche produit.</p>
+    <p style="font-size:.78rem;color:var(--muted)"><span class="src ok" style="margin:0">prix relev\u00E9</span> trouv\u00E9 en ligne \u00B7 <span class="src ref">prix voisin</span> autre pays ou produit proche \u00B7 <span class="src est">estimation</span> \u00E0 v\u00E9rifier</p>
+    <div class="grand"><span>Total mat\u00E9riaux</span><b id="budTot"></b></div>
+    <div class="row"><button class="btn" id="copyBud">Copier la liste</button><button class="btn ghost" id="resetBud">Revenir aux prix d\u2019origine</button><span class="toast" id="toastBud" role="status"></span></div>
+    <div class="tablewrap"><table class="bud"><thead><tr><th></th><th>Article</th><th class="n">Qt\u00E9</th><th class="n">P.U. \u20AC</th><th class="n">Total</th></tr></thead><tbody>
+    ${cats.map((c, ci) => `<tr class="cat"><td colspan="5">${c}</td></tr>` + BUD.filter(r => r.cat === c).map(r => { const v = budVal(r, ov); return `
+      <tr data-id="${r.id}" class="${v.on ? '' : 'off'}"><td><input type="checkbox" data-f="on" ${v.on ? 'checked' : ''} aria-label="Inclure ${r.name}" style="width:auto"></td>
+      <td>${r.url ? `<a href="${r.url}" target="_blank" rel="noopener">${r.name}</a>` : r.name}<span class="src ${SRC[r.src][1]}">${SRC[r.src][0]}</span>${r.note ? `<span class="nt">${r.note}</span>` : ''}</td>
+      <td class="n"><input class="q" type="number" min="0" step="1" data-f="q" value="${v.q}" aria-label="Quantit\u00E9"></td>
+      <td class="n"><input type="number" min="0" step="0.01" data-f="pu" value="${v.pu}" aria-label="Prix unitaire"></td>
+      <td class="n" data-t></td></tr>`; }).join('') + `<tr class="sub"><td></td><td>Sous-total</td><td></td><td></td><td class="n" data-cat="${ci}"></td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="note">Les lignes d\u2019outillage et d\u2019option sont d\u00E9coch\u00E9es : coche-les si tu dois les acheter. Les prix et les stocks changent vite, v\u00E9rifie avant d\u2019acheter.</p>`;
+  budTotals();
+  $('copyBud').onclick = () => { const ov = budOv(); copy(['Cat\u00E9gorie\tArticle\tQt\u00E9\tP.U.\tTotal\tLien', ...BUD.filter(r => budVal(r, ov).on).map(r => { const v = budVal(r, ov); return [r.cat, r.name, v.q, v.pu, (v.q*v.pu).toFixed(2), r.url || ''].join('\t'); }), `\tTOTAL\t\t\t${budTotals().toFixed(2)}`].join('\n'), 'toastBud'); };
+  $('resetBud').onclick = () => { store.set('meuble.prix', {}); renderBud(); };
+}
+function budTotals(){
+  const ov = budOv(), cats = [...new Set(BUD.map(r => r.cat))]; let tot = 0;
+  cats.forEach((c, ci) => { let st = 0; BUD.filter(r => r.cat === c).forEach(r => { const v = budVal(r, ov), t = v.q * v.pu;
+      const tr = $('pane-bud').querySelector(`tr[data-id="${r.id}"]`); if (tr) { tr.querySelector('[data-t]').textContent = eur(t); tr.classList.toggle('off', !v.on); }
+      if (v.on) st += t; });
+    const cell = $('pane-bud').querySelector(`[data-cat="${ci}"]`); if (cell) cell.textContent = eur(st); tot += st; });
+  if ($('budTot')) $('budTot').textContent = eur(tot);
+  $('bBud').textContent = Math.round(tot) + ' \u20AC';
+  return tot;
+}
+$('pane-bud').addEventListener('input', e => { const f = e.target.dataset.f, tr = e.target.closest('tr[data-id]'); if (!f || !tr) return;
+  const ov = budOv(), id = tr.dataset.id; ov[id] = ov[id] || {};
+  ov[id][f] = f === 'on' ? e.target.checked : Math.max(0, parseFloat(e.target.value) || 0);
+  store.set('meuble.prix', ov); budTotals(); });
+
+function rebuild(){ P = effective(PU); D = derive(P); const selId = sel?.id; buildRoom(); buildFurniture(); sel = parts.find(p => p.id === selId) || null; if (!sel) info.hidden = true; applyStep(); renderStep(); renderCut(); renderBud(); renderChk(); }
+
+function syncTheme(){ scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--scene').trim() || '#dde3e7'); }
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncTheme);
+new MutationObserver(syncTheme).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
+
+syncTheme(); rebuild(); renderMes(); const HASH = { '#visualisation':'viz', '#montage':'steps', '#nomenclature':'bom', '#mesures':'mes' };
+const EMBED = new URLSearchParams(location.search).has('embed');
+if (EMBED) document.body.classList.add('embed');
+showTab(EMBED ? 'viz' : HASH[location.hash] || store.get('meuble.view') || 'viz');
+addEventListener('hashchange', () => { if (HASH[location.hash]) showTab(HASH[location.hash]); });
+resize(); goView('tq', true); $('loading').remove(); requestAnimationFrame(tick);
+</script>
