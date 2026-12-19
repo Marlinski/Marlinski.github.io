@@ -717,6 +717,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(42, 1, 1, 4000);
 const controls = new OrbitControls(camera, canvas);
 controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
+controls.addEventListener('change', () => invalidate());
 controls.enableDamping = true; controls.dampingFactor = .08; controls.maxPolarAngle = Math.PI*.495;
 scene.add(new THREE.HemisphereLight(0xffffff, 0xb59e86, 1.1));
 const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.castShadow = true;
@@ -904,7 +905,7 @@ function applyStep(){
   wallsG.visible = showWalls; roomG.visible = !iso; isoG.visible = iso;
   updateVisuals();
 }
-function updateVisuals(){
+function updateVisuals(){ invalidate();
   for (const p of parts) {
     const future = p.step > step, hidden = (p.kind==='door' && !showDoors) || (iso && p.kind==='printer');
     p.g.visible = !hidden && (!future || showGhost);
@@ -926,17 +927,23 @@ const VIEWS = {
   iso: () => { const cx = (D.x0 + D.x1)/2; return { pos:[cx + 200, 240, D.Dmax + 330], tgt:[cx, P.H*.6, D.Dmax*.4] }; },
   angle: () => ({ pos:[P.etag+70, 150, 210], tgt:[P.etag+15, 40, 30] }) };
 let camAnim = null;
-function goView(name, instant){ const v = VIEWS[name]();
+function goView(name, instant){ invalidate(); const v = VIEWS[name]();
   if (instant) { camera.position.set(...v.pos); controls.target.set(...v.tgt); controls.update(); return; }
   camAnim = { t0:performance.now(), p0:camera.position.clone(), t0v:controls.target.clone(), p1:new THREE.Vector3(...v.pos), t1:new THREE.Vector3(...v.tgt) }; }
 
-function resize(){ const r = vp.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix(); }
+function resize(){ invalidate(); const r = vp.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe(vp);
 
 const ease = t => 1 - Math.pow(1 - t, 3);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* rendu \u00E0 la demande : on ne redessine que quand quelque chose bouge, et rien quand la vue est cach\u00E9e */
+let raf = 0, dirty = true, again = false, onScreen = true;   // raf = -1 pendant un tick : on ne replanifie qu'une fois, \u00E0 la fin
+function invalidate(){ dirty = true; if (raf === -1) { again = true; return; } if (!raf && onScreen && !document.hidden) raf = requestAnimationFrame(tick); }
+new IntersectionObserver(es => { onScreen = es[0].isIntersecting; if (onScreen) invalidate(); }).observe(vp);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick.t = 0; invalidate(); } });
+const MECH = ['sL','sR','cM','bS','dA'];
 function tick(now){
-  requestAnimationFrame(tick);
+  raf = -1; again = false;
   if (camAnim) { const t = Math.min(1, (now - camAnim.t0)/650), e = ease(t);
     camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); controls.target.lerpVectors(camAnim.t0v, camAnim.t1, e); if (t >= 1) camAnim = null; }
   const at = reduce ? 1 : Math.min(1, (now - animT0)/750), ae = ease(at);
@@ -948,12 +955,15 @@ function tick(now){
     if (p.hasExd) { const f = explode*(iso ? 18 : 9); for (const m of p.mm) { m.position.copy(m.userData.p0); if (m.userData.exd && f) m.position.addScaledVector(m.userData.exd, f); } }
     if (p.c) { const f = iso ? explode*14 : 0; for (const m of p.mm) { const o = m.userData.p0; if (!f) { m.position.copy(o); continue; }
       const dv = o.clone().sub(p.c); const L = dv.length(); m.position.copy(o).addScaledVector(L > .01 ? dv.divideScalar(L) : dv, f); } } }
-  const dt = Math.min(.05, (now - (tick.t || now))/1000); tick.t = now;
+  const dt = Math.min(.05, tick.t ? (now - tick.t)/1000 : 0); tick.t = now;
   stepMechanics(dt);
   if (R.slide) R.slide.position.z = S.bS.v * R.slideMax;
   if (R.door) R.door.rotation.y = -S.dA.v * Math.PI/2;
-  if (fps) fpsUpdate(dt); else controls.update();
-  renderer.render(scene, camera);
+  const camMoved = fps ? (fpsUpdate(dt), true) : controls.update();
+  const moving = fps || !!camAnim || camMoved || !!drag || (!reduce && now - animT0 < 800) || MECH.some(k => Math.abs(S[k].t - S[k].v) > 1e-4);
+  if (dirty || moving) renderer.render(scene, camera);
+  dirty = again;
+  if ((moving || again) && onScreen && !document.hidden) raf = requestAnimationFrame(tick); else { raf = 0; tick.t = 0; }
 }
 
 /* ---------- m\u00E9canique : glissi\u00E8res, caisson, portes ---------- */
@@ -970,7 +980,7 @@ function stepMechanics(dt){
   S.sL.v = clamp01(S.sL.v); S.sR.v = clamp01(S.sR.v);
 
 }
-function toggleEl(key){
+function toggleEl(key){ invalidate();
   const open = S[key].t < .5;
   if (key === 'sL') { S.last = 'sL'; S.sL.t = open ? 1 : 0; if (open) S.sR.t = 0; else S.cM.t = 0; }
   if (key === 'sR') { S.last = 'sR'; S.sR.t = open ? 1 : 0; if (open) { S.sL.t = 0; S.cM.t = 0; } }
@@ -1000,14 +1010,14 @@ function firstHit(){
 }
 const AX = { sL:() => [new THREE.Vector3(1,0,0), D.doorShift], sR:() => [new THREE.Vector3(-1,0,0), D.doorShift],
              cM:() => [new THREE.Vector3(0,0,1), D.mob.d + 8], bS:() => [new THREE.Vector3(0,0,1), R.slideMax] };
-function startDrag(h){
+function startDrag(h){ invalidate();
   const k = h.key; if (k === 'sL' || k === 'sR') S.last = k;
   if (k === 'dA') { drag = { k, plane:new THREE.Plane(new THREE.Vector3(0,1,0), -h.point.y) }; return; }
   const [axis, scale] = AX[k](), cd = camera.getWorldDirection(new THREE.Vector3());
   const n = cd.sub(axis.clone().multiplyScalar(cd.dot(axis))); if (n.lengthSq() < 1e-6) n.set(0,1,0); n.normalize();
   drag = { k, axis, scale:Math.max(1, scale), plane:new THREE.Plane().setFromNormalAndCoplanarPoint(n, h.point), p0:h.point.clone(), v0:S[k].v };
 }
-function moveDrag(){
+function moveDrag(){ invalidate();
   const pt = new THREE.Vector3(); if (!ray.ray.intersectPlane(drag.plane, pt)) return;
   let v;
   if (drag.k === 'dA') v = clamp01(Math.atan2(R.doorHinge.z - pt.z, R.doorHinge.x - pt.x) / (Math.PI/2));
@@ -1057,7 +1067,7 @@ vp.addEventListener('pointerup', e => {
 /* ---------- vue \u00E0 la premi\u00E8re personne ---------- */
 let fps = false, yaw = 0, pitch = 0, eyeH = 165, fpsHover = null; const keys = new Set();
 const FWD = ['KeyW','ArrowUp'], BCK = ['KeyS','ArrowDown'], LFT = ['KeyA','ArrowLeft'], RGT = ['KeyD','ArrowRight'];  // codes physiques : ZQSD sur AZERTY
-function enterFps(){
+function enterFps(){ invalidate();
   fps = true; vp.classList.add('fps'); controls.enabled = false; select(null);
   if (step < 10) setStep(10); else applyStep();
   camera.position.set(P.L*.55, eyeH, Math.min(P.Pr - 40, D.Dmax + 150)); yaw = 0; pitch = -.12;
@@ -1203,7 +1213,7 @@ function setIso(v){ iso = v; $('tgIso').setAttribute('aria-pressed', v); $('tgRo
   applyStep(); }
 $('tgIso').onclick = () => { if (fps) exitFps(); if (!iso) setIso(true); };
 $('tgRoom').onclick = () => { if (fps) exitFps(); if (iso) setIso(false); };
-$('explode').oninput = e => explode = +e.target.value;
+$('explode').oninput = e => { explode = +e.target.value; invalidate(); };
 
 document.querySelectorAll('.vtab').forEach(t => t.onclick = () => showTab(t.dataset.v));
 function showTab(k){ if (!['viz','steps','bom','mes'].includes(k)) k = 'viz'; if (k !== 'viz' && fps) exitFps();
@@ -1413,7 +1423,7 @@ $('pane-bud').addEventListener('input', e => { const f = e.target.dataset.f, tr 
 
 function rebuild(){ P = effective(PU); D = derive(P); const selId = sel?.id; buildRoom(); buildFurniture(); sel = parts.find(p => p.id === selId) || null; if (!sel) info.hidden = true; applyStep(); renderStep(); renderCut(); renderBud(); renderChk(); }
 
-function syncTheme(){ scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--scene').trim() || '#dde3e7'); }
+function syncTheme(){ invalidate(); scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--scene').trim() || '#dde3e7'); }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncTheme);
 new MutationObserver(syncTheme).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
 
@@ -1422,5 +1432,5 @@ const EMBED = new URLSearchParams(location.search).has('embed');
 if (EMBED) document.body.classList.add('embed');
 showTab(EMBED ? 'viz' : HASH[location.hash] || store.get('meuble.view') || 'viz');
 addEventListener('hashchange', () => { if (HASH[location.hash]) showTab(HASH[location.hash]); });
-resize(); goView('tq', true); $('loading').remove(); requestAnimationFrame(tick);
+resize(); goView('tq', true); $('loading').remove(); invalidate();
 </script>
